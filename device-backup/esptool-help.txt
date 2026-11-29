@@ -1,0 +1,18 @@
+
+ esptool v5.2.0 - serial utility for flashing, provisioning, and interacting   
+|                                                   flashing/reading.         |
+|                                                   flasher stub, only talk   |
+| write-flash         Write a binary blob to flash. The address is followed   |
+| read-flash          Read SPI flash memory content.                          |
+| erase-flash         Erase the SPI flash memory.                             |
+| erase-region        Erase a region of the SPI flash memory.                 |
+| flash-id            Print the SPI flash memory manufacturer and device ID.  |
+| merge-bin           Merge multiple raw binary files into a single flashable |
+| verify-flash        Verify a binary blob against the flash memory content.  |
+| read-flash-status   Read SPI flash memory status register.                  |
+| write-flash-status  Write SPI flash memory status register.                 |
+| read-flash-sfdp     Read SPI flash SFDP (Serial Flash Discoverable          |
+| get-security-info   Print security information report.                      |
+| run                 Run application code loaded in flash.                   |
+
+

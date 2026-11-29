@@ -1,0 +1,16 @@
+ESP32-S3 original flash backup
+Date: 2026-11-29
+Port: COM10
+MAC: 44:bd:8d:f6:36:6c
+Chip: ESP32-S3 (revision v0.2)
+PSRAM: 8 MB
+Flash: 16 MB
+Flash manufacturer/device: 46/4018
+Flash voltage: 3.3V
+Backup file: 
+waveshare-original-full-flash.bin
+Size: 
+16777216
+ bytes
+SHA256: 
+6A45BD992B396B36AE731AC058A1E5FFB078F817A3DF904F11C504623F3ADCD1

@@ -1,0 +1,4 @@
+device-backup/**/*.bin filter=lfs diff=lfs merge=lfs -text
+device-backup/**/*.elf filter=lfs diff=lfs merge=lfs -text
+device-backup/**/*.hex filter=lfs diff=lfs merge=lfs -text
+device-backup/**/*.img filter=lfs diff=lfs merge=lfs -text

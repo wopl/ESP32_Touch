@@ -1,0 +1,15 @@
+Waveshare ESP32-S3-Touch-LCD-4B source
+Repository: https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B
+Commit: 673532b0da8484ddf6b9623415d95dec46c6ff4b
+Branch: main
+License: Apache-2.0
+Retrieved: 2026-11-29
+
+Relevant source:
+- examples/
+- firmware/
+- hardware/
+- README.md
+
+Official factory firmware:
+firmware/ESP32-S3-Touch-LCD-4B_FactoryOnly_20250807.bin
