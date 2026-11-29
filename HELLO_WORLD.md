@@ -1,6 +1,6 @@
 # ESP32 Touch LCD Hello World (ESP-IDF + C++ + FreeRTOS)
 
-**Status:** Working Hello World
+**Status:** Working Hello World on the display
 
 ## Quick Build & Flash
 
@@ -31,6 +31,11 @@ I (XXX) HELLO_WORLD: Running on FreeRTOS with C++
 I (XXX) HELLO_WORLD: Tick - FreeRTOS scheduler active
 ```
 
+The display shows **Hello, World!** on a dark background. The project uses
+the Waveshare board-support component and LVGL; their pinned dependencies are
+declared in `main/idf_component.yml`. The board's 16 MB flash and octal PSRAM
+settings are in `sdkconfig.defaults`.
+
 ## Project Structure
 
 ```
@@ -38,14 +43,15 @@ I (XXX) HELLO_WORLD: Tick - FreeRTOS scheduler active
 ├── CMakeLists.txt       - Root build config
 ├── main/
 │   ├── CMakeLists.txt   - Component config
+│   ├── idf_component.yml - Board display dependencies
 │   └── main.cpp         - Entry point (C++ with FreeRTOS)
-└── sdkconfig            - ESP-IDF configuration (auto-generated)
+├── sdkconfig            - ESP-IDF configuration
+└── sdkconfig.defaults   - Board defaults for clean configurations
 ```
 
 ## Next Steps
 
-This is your foundation. After verifying this works:
-1. Add LCD display driver
-2. Integrate LVGL for UI
-3. Add WLAN connectivity
-4. Progress to MOBOTIX features
+This is your foundation. After verifying the display and touch:
+1. Add WLAN connectivity
+2. Add the clock, date, and weather interface
+3. Progress to MOBOTIX features
