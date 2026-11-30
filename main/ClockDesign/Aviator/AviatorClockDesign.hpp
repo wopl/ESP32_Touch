@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "ClockDesign.hpp"
+#include "ClockDesign/ClockDesign.hpp"
 
 class AviatorClockDesign final : public ClockDesign {
 public:

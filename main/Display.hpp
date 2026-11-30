@@ -32,6 +32,8 @@ public:
     Display& operator=(const Display&) = delete;
 
     esp_err_t initialize();
+    esp_err_t getBrightness(int& percent) const;
+    esp_err_t setBrightness(int percent);
 
 private:
     esp_err_t lock(uint32_t timeoutMs);

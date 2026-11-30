@@ -23,6 +23,32 @@ esp_err_t Display::initialize()
     return ESP_OK;
 }
 
+esp_err_t Display::getBrightness(int& percent) const
+{
+    if (!initialized_) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    // This BSP reports the inverted PWM percentage rather than the requested brightness.
+    const int inverted = bsp_display_brightness_get();
+    if (inverted < 0 || inverted > 100) {
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+    percent = 100 - inverted;
+    return ESP_OK;
+}
+
+esp_err_t Display::setBrightness(int percent)
+{
+    if (!initialized_) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (percent < 0 || percent > 100) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return bsp_display_brightness_set(percent);
+}
+
 esp_err_t Display::lock(uint32_t timeoutMs)
 {
     if (!initialized_) {

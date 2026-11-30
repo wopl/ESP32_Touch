@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">
+  <defs>
+    <radialGradient id="face">
+      <stop offset="0" stop-color="#0b0807" />
+      <stop offset=".72" stop-color="#080605" />
+      <stop offset="1" stop-color="#030302" />
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#494949" />
+      <stop offset=".32" stop-color="#1a1a1a" />
+      <stop offset=".67" stop-color="#383838" />
+      <stop offset="1" stop-color="#121212" />
+    </linearGradient>
+    <linearGradient id="hand" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#2a110c" />
+      <stop offset=".45" stop-color="#5a2415" />
+      <stop offset="1" stop-color="#36140d" />
+    </linearGradient>
+    <line id="minor" x1="240" y1="65" x2="240" y2="72" stroke="#cc5143" stroke-width="1.5" stroke-linecap="round" />
+    <line id="major" x1="240" y1="62" x2="240" y2="78" stroke="#ff665a" stroke-width="2.5" stroke-linecap="round" />
+  </defs>
+  <rect width="480" height="480" fill="#000" />
+  <circle cx="240" cy="233" r="217" fill="#050404" stroke="#100c0a" stroke-width="2" />
+  <circle cx="240" cy="233" r="207" fill="url(#rim)" stroke="#535353" stroke-width="1" />
+  <circle cx="240" cy="233" r="198" fill="#040303" stroke="#080706" stroke-width="3" />
+  <circle cx="240" cy="233" r="193" fill="url(#face)" stroke="#333333" stroke-width="1" />
+  <circle cx="240" cy="233" r="183" fill="none" stroke="#464646" stroke-width="1" />
+  <g transform="translate(0 233)">
+    <g transform="translate(0 -233)">
+      <use href="#major" />
+      <use href="#minor" transform="rotate(30 240 233)" />
+      <use href="#minor" transform="rotate(60 240 233)" />
+      <use href="#major" transform="rotate(90 240 233)" />
+      <use href="#minor" transform="rotate(120 240 233)" />
+      <use href="#minor" transform="rotate(150 240 233)" />
+      <use href="#major" transform="rotate(180 240 233)" />
+      <use href="#minor" transform="rotate(210 240 233)" />
+      <use href="#minor" transform="rotate(240 240 233)" />
+      <use href="#major" transform="rotate(270 240 233)" />
+      <use href="#minor" transform="rotate(300 240 233)" />
+      <use href="#minor" transform="rotate(330 240 233)" />
+    </g>
+  </g>
+  <circle cx="240" cy="233" r="151" fill="none" stroke="#79372f" stroke-width="1" stroke-dasharray="1 9" />
+  <circle cx="240" cy="233" r="13" fill="#292929" stroke="#aaaaaa" stroke-width="1" />
+  <circle cx="240" cy="233" r="7" fill="#303030" stroke="#d4d4d4" stroke-width="1" />
+  <circle cx="240" cy="233" r="2" fill="#eeeeee" />
+  <rect x="164" y="293" width="152" height="49" rx="5" fill="#040302" stroke="#b74639" stroke-width="1" />
+  <path d="M206 365 H274" stroke="#79372f" stroke-width="1" />
+</svg>

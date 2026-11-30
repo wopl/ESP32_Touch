@@ -187,7 +187,7 @@ esp_err_t AviatorClockDesign::update(const std::tm* localTime, const std::tm* ut
         return ESP_ERR_INVALID_SIZE;
     }
     lv_obj_set_size(infoLabel_, 52, 18);
-    lv_obj_set_pos(infoLabel_, 329, 217);
+    lv_obj_set_pos(infoLabel_, 329, 218);
     lv_obj_set_style_text_letter_space(infoLabel_, -1, LV_PART_MAIN);
     lv_label_set_text(infoLabel_, dateText);
     setHand(hourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
