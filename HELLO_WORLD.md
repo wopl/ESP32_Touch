@@ -39,29 +39,38 @@ three hours old, or unavailable measurements, are shown as `--`. A positive
 precipitation amount is labelled `1h` and is the amount from the preceding
 hour, not necessarily rain happening now.
 
-The sky artwork is illustrative rather than a live photograph. When fresh
-cloud cover is at least 85%, the dashboard requests an overcast scene; for
-other available cloud values it requests the original artwork. Scenes are
-downloaded from the configured public Nextcloud share. If cloud data is
-missing or stale, or the requested scene is not yet available, it shows a
-locally stored plain blue sky without weather imagery while retaining the
-dashboard artwork and the landscape in design #3. Failed downloads are
-retried after 15 seconds.
-The scenes do not yet depict day/night or precipitation type.
+The sky artwork is illustrative rather than a live photograph. Fresh DWD
+present-weather codes select clear, partly cloudy, overcast, fog, rain,
+snow/sleet, hail or thunderstorm scenes. The code mapping follows the
+[Home Assistant DWD integration](https://github.com/hg1337/homeassistant-dwd/blob/main/custom_components/dwd/const.py);
+the DWD POI code-table document was not directly accessible for verification.
+There is no verified distinction between rain and showers, so the shower
+artwork is not selected. Wind uses the overcast artwork as an illustration;
+other unsupported codes use the neutral fallback. If the present-weather value
+is missing, cloud cover alone chooses
+clear below 25%, partly cloudy below 85%, or overcast otherwise; this is an
+estimate, not a precipitation observation. Invalid or stale observations
+use the neutral fallback. Day and night are determined from approximate solar
+elevation at Lohmar, not fixed hours.
+
+Scenes are downloaded from the configured public Nextcloud share. While a
+scene is downloading or unavailable, the locally stored plain blue sky keeps
+the dashboard and the landscape in design #3. Failed downloads are retried
+after 15 seconds.
 The outdoor measurement accents are blue below 13°C, green from 13°C through
-24°C, and orange above 24°C. Indoor temperatures are clearly marked example
-values until a data source is provided; the intended update delay after
-integration is at most approximately two minutes.
+24°C, and orange above 24°C. Indoor temperatures are fetched from the three
+configured FHEM URLs once per minute, with failed requests retried after
+15 seconds. Missing or invalid responses are displayed as `--`. The URLs can
+temporarily point to the same device; identical URLs are requested only once.
 
 The dashboard PNGs intended for the future Nextcloud collection are in
 `main/WeatherDesign/Artwork/`. The `Embedded/` subfolder contains the encoded
 versions used by the firmware, and `References/` holds the original concepts
 and discarded overlay. Designs #1 and #3 each have day and night scenes for
-clear, partly cloudy, overcast, fog, rain, showers, snow and thunderstorms.
-The day/night and weather-category scenes are not yet selected by the firmware.
-The current selection downloads `weather_background_1.png`,
-`weather_background_1_overcast.png`, `weather_background_3.png` and
-`weather_background_3_overcast.png` from the root of the share as needed.
+clear, partly cloudy, overcast, fog, rain, showers, snow, hail and thunderstorms.
+Place them in the root of the Nextcloud share. Files are named
+`weather_background_<design>_<condition>_<day|night>.png`, except that
+design #1's daytime overcast scene is `weather_background_1_overcast.png`.
 
 Swipe left to show the locomotive-inspired clock, with a central dial, brass hands, seconds and
 24-hour sub-dials, and a date/status plaque. Tap the clock to cycle between
@@ -89,6 +98,11 @@ settings are in `sdkconfig.defaults`.
 For local configuration, copy `main/secret_dummy.h` to `main/secret.h`
 and replace the Wi-Fi dummy values. Set `WEATHER_ARTWORK_URL` to the public
 HTTPS Nextcloud folder share link. `main/secret.h` is ignored by Git.
+Set `FHEM_SLEEP_URL`, `FHEM_OFFICE_URL`, and `FHEM_LIVING_URL` to the FHEM
+HTTP(S) URLs for the three rooms. Each endpoint must return a `jsonlist2` JSON
+response containing exactly one device and one temperature reading with a
+numeric `Value`. Include any required FHEM CSRF token in the URL. HTTP does not
+encrypt the URL or the response. Redirects are not followed.
 
 ## Project Structure
 
@@ -120,5 +134,5 @@ HTTPS Nextcloud folder share link. `main/secret.h` is ignored by Git.
 ## Next Steps
 
 Next steps:
-1. Connect the indoor temperature data source when available
+1. Configure separate indoor temperature sources when available
 2. Progress to MOBOTIX features

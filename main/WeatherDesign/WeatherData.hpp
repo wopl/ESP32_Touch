@@ -14,6 +14,8 @@ struct WeatherData {
     WeatherValue dewPoint;
     WeatherValue cloudCover;
     WeatherValue precipitation;
+    WeatherValue presentWeather;
+    bool invalidPresentWeather = false;
     std::time_t observedAt = 0;
 };
 

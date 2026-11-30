@@ -1,4 +1,5 @@
 #include "WeatherArtwork.hpp"
+#include "WeatherScene.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,11 +26,6 @@ constexpr std::size_t MAX_PNG_SIZE = 512 * 1024;
 constexpr std::size_t SCREEN_SIZE = 480;
 constexpr int64_t RETRY_INTERVAL_US = 15LL * 1000000;
 constexpr std::time_t MINIMUM_VALID_TIME = 1704067200;
-constexpr const char* FILES[] = {
-    "weather_background_1.png", "weather_background_1_overcast.png",
-    "weather_background_3.png", "weather_background_3_overcast.png",
-};
-
 struct ResponseHeaders {
     char location[1024] = {};
 };
@@ -150,7 +146,8 @@ void WeatherArtwork::run()
 
 esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
 {
-    if (scene < 0 || scene >= static_cast<int>(sizeof(FILES) / sizeof(FILES[0]))) {
+    char filename[80] = {};
+    if (!weatherSceneFilename(scene, filename, sizeof(filename))) {
         return ESP_ERR_INVALID_ARG;
     }
     const char* share = WEATHER_ARTWORK_URL;
@@ -169,7 +166,7 @@ esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
     }
     char url[1024] = {};
     const int written = std::snprintf(url, sizeof(url), "%.*s/download?path=%%2F&files=%s",
-                                      static_cast<int>(shareLength), share, FILES[scene]);
+                                      static_cast<int>(shareLength), share, filename);
     if (written < 0 || static_cast<std::size_t>(written) >= sizeof(url)) {
         return ESP_ERR_INVALID_SIZE;
     }

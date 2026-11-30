@@ -57,6 +57,9 @@ void WeatherService::run()
             WeatherData observation;
             const esp_err_t error = fetch(observation);
             if (error == ESP_OK) {
+                if (observation.invalidPresentWeather) {
+                    ESP_LOGW(TAG, "Invalid DWD present weather code; using neutral artwork");
+                }
                 portENTER_CRITICAL(&lock_);
                 data_ = observation;
                 portEXIT_CRITICAL(&lock_);

@@ -92,7 +92,8 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
 
 esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
                                      const std::tm* utcTime, const char* status,
-                                     const char* date, const WeatherData& weather)
+                                     const char* date, const WeatherData& weather,
+                                     const IndoorData& indoor)
 {
     if (!initialized_) {
         return ESP_ERR_INVALID_STATE;
@@ -104,7 +105,7 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
     }
 
     if (activeScreen_ == FIRST_SCREEN) {
-        return weatherScreen_.update(localTime, status, weather);
+        return weatherScreen_.update(localTime, status, weather, indoor);
     }
 
     return clockDesigns_[activeScreen_ - 1]->update(localTime, utcTime, status, date);

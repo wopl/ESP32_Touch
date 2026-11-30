@@ -102,20 +102,15 @@ esp_err_t WeatherScreen::create(lv_obj_t* parent, WeatherArtwork& artwork)
     for (lv_obj_t*& room : rooms_) {
         room = makeLabel(parent);
     }
-    examples_ = makeLabel(parent);
     for (lv_obj_t* label : {time_, date_, outdoor_, conditions_, source_, dewTitle_,
-                            dew_, humidity_, wind_, rooms_[0], rooms_[1], rooms_[2], examples_}) {
+                            dew_, humidity_, wind_, rooms_[0], rooms_[1], rooms_[2]}) {
         if (label == nullptr) {
             return ESP_ERR_NO_MEM;
         }
     }
     lv_label_set_text(dewTitle_, "Taupunkt");
-    lv_label_set_text(rooms_[0], "18.5°");
-    lv_label_set_text(rooms_[1], "21.0°");
-    lv_label_set_text(rooms_[2], "20.5°");
-    lv_label_set_text(examples_, "INNEN: BEISPIELWERTE");
     applyLayout();
-    return update(nullptr, "SYNCING NTP", WeatherData{});
+    return update(nullptr, "SYNCING NTP", WeatherData{}, IndoorData{});
 }
 
 void WeatherScreen::applyLayout()
@@ -136,7 +131,6 @@ void WeatherScreen::applyLayout()
             layoutLabel(rooms_[i], 20 + i * 151, 396, 140, 32, &lv_font_montserrat_24,
                         LV_TEXT_ALIGN_CENTER);
         }
-        layoutLabel(examples_, 138, 457, 204, 19, &lv_font_montserrat_14, LV_TEXT_ALIGN_CENTER);
     } else {
         layoutLabel(time_, 23, 60, 190, 65, &lv_font_montserrat_48);
         layoutLabel(date_, 24, 126, 206, 24, &lv_font_montserrat_14);
@@ -150,14 +144,12 @@ void WeatherScreen::applyLayout()
         for (int i = 0; i < 3; ++i) {
             layoutLabel(rooms_[i], 75 + i * 153, 414, 95, 30, &lv_font_montserrat_24);
         }
-        layoutLabel(examples_, 138, 458, 204, 20, &lv_font_montserrat_14, LV_TEXT_ALIGN_CENTER);
     }
 }
 
 void WeatherScreen::applyBackground()
 {
-    const int scene = sky_ == Sky::unavailable ? -1
-                      : static_cast<int>(design_) * 2 + (sky_ == Sky::overcast ? 1 : 0);
+    const int scene = weatherSceneKey(design_, condition_, daylight_);
     if (scene != requestedScene_) {
         lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design_]);
         std::free(artworkPixels_);
@@ -185,7 +177,7 @@ void WeatherScreen::nextDesign()
 }
 
 esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
-                                const WeatherData& weather)
+                                const WeatherData& weather, const IndoorData& indoor)
 {
     if (time_ == nullptr || status == nullptr) {
         return ESP_ERR_INVALID_ARG;
@@ -230,8 +222,14 @@ esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
     } else {
         lv_label_set_text(conditions_, "Keine Daten");
     }
-    sky_ = !cloud.available ? Sky::unavailable
-           : cloud.value >= 85 ? Sky::overcast : Sky::original;
+    condition_ = fresh ? weatherCondition(weather) : WeatherCondition::unavailable;
+    if (fresh) {
+        std::tm utc = {};
+        if (gmtime_r(&now, &utc) == nullptr) {
+            return ESP_FAIL;
+        }
+        daylight_ = isDaylight(utc);
+    }
     applyBackground();
     if (fresh) {
         std::tm observed = {};
@@ -249,5 +247,13 @@ esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
     lv_label_set_text(humidity_, text);
     formatValue(text, sizeof(text), fresh ? weather.wind : WeatherValue{}, " km/h");
     lv_label_set_text(wind_, text);
+    for (std::size_t i = 0; i < IndoorData::ROOM_COUNT; ++i) {
+        if (indoor.rooms[i].available) {
+            std::snprintf(text, sizeof(text), "%.1f°", static_cast<double>(indoor.rooms[i].value));
+            lv_label_set_text(rooms_[i], text);
+        } else {
+            lv_label_set_text(rooms_[i], "--");
+        }
+    }
     return ESP_OK;
 }

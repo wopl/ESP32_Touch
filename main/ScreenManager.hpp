@@ -26,7 +26,7 @@ public:
     esp_err_t initialize(Display& display, WeatherArtwork& artwork);
     esp_err_t updateClock(Display& display, const std::tm* localTime,
                           const std::tm* utcTime, const char* status, const char* date,
-                          const WeatherData& weather);
+                          const WeatherData& weather, const IndoorData& indoor);
 
 private:
     static void gestureEventHandler(lv_event_t* event);

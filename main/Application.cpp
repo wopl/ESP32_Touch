@@ -33,6 +33,10 @@ void Application::run()
     if (artworkError != ESP_OK) {
         ESP_LOGE(TAG, "Weather artwork initialization failed: %s", esp_err_to_name(artworkError));
     }
+    const esp_err_t indoorError = indoorService_.initialize(wifiManager_);
+    if (indoorError != ESP_OK) {
+        ESP_LOGE(TAG, "Indoor service initialization failed: %s", esp_err_to_name(indoorError));
+    }
 
     ESP_LOGI(TAG, "Hello World from ESP32-S3!");
     ESP_LOGI(TAG, "Running on FreeRTOS with C++");
@@ -79,7 +83,7 @@ void Application::run()
 
         ESP_ERROR_CHECK(
             screenManager_.updateClock(display_, displayedTime, displayedUtc, statusText, dateText,
-                                       weatherService_.snapshot()));
+                                       weatherService_.snapshot(), indoorService_.snapshot()));
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }
 }

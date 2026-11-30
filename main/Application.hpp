@@ -12,6 +12,7 @@
 #include "WifiManager.hpp"
 #include "WeatherDesign/WeatherService.hpp"
 #include "WeatherDesign/WeatherArtwork.hpp"
+#include "WeatherDesign/IndoorService.hpp"
 
 class Application final {
 public:
@@ -24,4 +25,5 @@ private:
     TimeService timeService_;
     WeatherService weatherService_;
     WeatherArtwork weatherArtwork_;
+    IndoorService indoorService_;
 };

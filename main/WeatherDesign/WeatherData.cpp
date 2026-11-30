@@ -150,6 +150,14 @@ bool parseDwdObservation(char* csv, WeatherData& result)
             return false;
         }
     }
+    const int weatherIndex = fieldIndex(names, nameCount, "present_weather");
+    if (weatherIndex >= 0 &&
+        (!readValue(values[weatherIndex], 0, 255, parsed.presentWeather) ||
+         (parsed.presentWeather.available &&
+          std::floor(parsed.presentWeather.value) != parsed.presentWeather.value))) {
+        parsed.presentWeather = {};
+        parsed.invalidPresentWeather = true;
+    }
     if (!parsed.temperature.available) {
         return false;
     }

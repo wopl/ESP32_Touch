@@ -9,13 +9,16 @@ idf_component_register(
         "MessageScreen.cpp"
         "ScreenManager.cpp"
         "TimeService.cpp"
+        "WeatherDesign/IndoorData.cpp"
+        "WeatherDesign/IndoorService.cpp"
         "WeatherDesign/WeatherData.cpp"
         "WeatherDesign/WeatherArtwork.cpp"
+        "WeatherDesign/WeatherScene.cpp"
         "WeatherDesign/WeatherScreen.cpp"
         "WeatherDesign/WeatherService.cpp"
         "WifiManager.cpp"
     INCLUDE_DIRS "."
-    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi mbedtls nvs_flash
+    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi espressif__cjson mbedtls nvs_flash
     EMBED_FILES
         "ClockDesign/Aviator/aviator_clock_background_rgb565.bin"
         "ClockDesign/Aviator/aviator_clock_pivot_argb8888.bin"
