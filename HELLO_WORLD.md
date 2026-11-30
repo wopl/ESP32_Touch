@@ -35,6 +35,7 @@ The display shows **Hello, World!** on a dark background. The project uses
 the Waveshare board-support component and LVGL; their pinned dependencies are
 declared in `main/idf_component.yml`. The board's 16 MB flash and octal PSRAM
 settings are in `sdkconfig.defaults`.
+Swipe left to show **Hello, Wolfram!**; swipe right to return to **Hello, World!**.
 
 ## Project Structure
 
@@ -43,8 +44,12 @@ settings are in `sdkconfig.defaults`.
 ├── CMakeLists.txt       - Root build config
 ├── main/
 │   ├── CMakeLists.txt   - Component config
+│   ├── Application.cpp/.hpp - App startup and FreeRTOS loop
+│   ├── Display.cpp/.hpp - Waveshare BSP and LVGL locking
+│   ├── MessageScreen.cpp/.hpp - Reusable text screen
+│   ├── ScreenManager.cpp/.hpp - Two-screen swipe navigation
 │   ├── idf_component.yml - Board display dependencies
-│   └── main.cpp         - Entry point (C++ with FreeRTOS)
+│   └── main.cpp         - ESP-IDF entry point
 ├── sdkconfig            - ESP-IDF configuration
 └── sdkconfig.defaults   - Board defaults for clean configurations
 ```
