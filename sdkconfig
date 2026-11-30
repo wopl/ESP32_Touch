@@ -3738,15 +3738,10 @@ CONFIG_LV_COLOR_DEPTH=16
 #
 # Memory Settings
 #
-# default:
-CONFIG_LV_USE_BUILTIN_MALLOC=y
-# default:
-# CONFIG_LV_USE_CLIB_MALLOC is not set
-# default:
+# CONFIG_LV_USE_BUILTIN_MALLOC is not set
+CONFIG_LV_USE_CLIB_MALLOC=y
 # CONFIG_LV_USE_MICROPYTHON_MALLOC is not set
-# default:
 # CONFIG_LV_USE_RTTHREAD_MALLOC is not set
-# default:
 # CONFIG_LV_USE_CUSTOM_MALLOC is not set
 # default:
 CONFIG_LV_USE_BUILTIN_STRING=y
@@ -3760,12 +3755,6 @@ CONFIG_LV_USE_BUILTIN_SPRINTF=y
 # CONFIG_LV_USE_CLIB_SPRINTF is not set
 # default:
 # CONFIG_LV_USE_CUSTOM_SPRINTF is not set
-# default:
-CONFIG_LV_MEM_SIZE_KILOBYTES=64
-# default:
-CONFIG_LV_MEM_POOL_EXPAND_SIZE_KILOBYTES=0
-# default:
-CONFIG_LV_MEM_ADR=0x0
 # end of Memory Settings
 
 #
@@ -3994,8 +3983,7 @@ CONFIG_LV_FONT_MONTSERRAT_24=y
 # CONFIG_LV_FONT_MONTSERRAT_28 is not set
 # default:
 # CONFIG_LV_FONT_MONTSERRAT_30 is not set
-# default:
-# CONFIG_LV_FONT_MONTSERRAT_32 is not set
+CONFIG_LV_FONT_MONTSERRAT_32=y
 # default:
 # CONFIG_LV_FONT_MONTSERRAT_34 is not set
 # default:
@@ -4010,8 +3998,7 @@ CONFIG_LV_FONT_MONTSERRAT_24=y
 # CONFIG_LV_FONT_MONTSERRAT_44 is not set
 # default:
 # CONFIG_LV_FONT_MONTSERRAT_46 is not set
-# default:
-# CONFIG_LV_FONT_MONTSERRAT_48 is not set
+CONFIG_LV_FONT_MONTSERRAT_48=y
 # default:
 # CONFIG_LV_FONT_MONTSERRAT_28_COMPRESSED is not set
 # default:
@@ -4272,8 +4259,7 @@ CONFIG_LV_FS_DEFAULT_DRIVER_LETTER=0
 # CONFIG_LV_USE_FS_UEFI is not set
 # default:
 # CONFIG_LV_USE_FS_FROGFS is not set
-# default:
-# CONFIG_LV_USE_LODEPNG is not set
+CONFIG_LV_USE_LODEPNG=y
 # default:
 # CONFIG_LV_USE_LIBPNG is not set
 # default:

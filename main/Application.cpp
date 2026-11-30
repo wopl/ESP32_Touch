@@ -19,11 +19,19 @@ constexpr TickType_t CLOCK_UPDATE_INTERVAL = pdMS_TO_TICKS(1000);
 void Application::run()
 {
     ESP_ERROR_CHECK(display_.initialize());
-    ESP_ERROR_CHECK(screenManager_.initialize(display_));
+    ESP_ERROR_CHECK(screenManager_.initialize(display_, weatherArtwork_));
 
     const esp_err_t wifiError = wifiManager_.initialize();
     if (wifiError != ESP_OK) {
         ESP_LOGE(TAG, "Wi-Fi initialization failed: %s", esp_err_to_name(wifiError));
+    }
+    const esp_err_t weatherError = weatherService_.initialize(wifiManager_);
+    if (weatherError != ESP_OK) {
+        ESP_LOGE(TAG, "Weather service initialization failed: %s", esp_err_to_name(weatherError));
+    }
+    const esp_err_t artworkError = weatherArtwork_.initialize(wifiManager_);
+    if (artworkError != ESP_OK) {
+        ESP_LOGE(TAG, "Weather artwork initialization failed: %s", esp_err_to_name(artworkError));
     }
 
     ESP_LOGI(TAG, "Hello World from ESP32-S3!");
@@ -70,7 +78,8 @@ void Application::run()
         }
 
         ESP_ERROR_CHECK(
-            screenManager_.updateClock(display_, displayedTime, displayedUtc, statusText, dateText));
+            screenManager_.updateClock(display_, displayedTime, displayedUtc, statusText, dateText,
+                                       weatherService_.snapshot()));
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }
 }

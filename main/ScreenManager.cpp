@@ -31,7 +31,7 @@ void prepareInput(lv_obj_t* object)
 }
 }
 
-esp_err_t ScreenManager::initialize(Display& display)
+esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
 {
     if (initialized_) {
         return ESP_OK;
@@ -47,7 +47,7 @@ esp_err_t ScreenManager::initialize(Display& display)
         return ESP_ERR_INVALID_STATE;
     }
 
-    esp_err_t error = messageScreen_.create(screens_[FIRST_SCREEN], "Hello, World!");
+    esp_err_t error = weatherScreen_.create(screens_[FIRST_SCREEN], artwork);
     if (error != ESP_OK) {
         return error;
     }
@@ -92,7 +92,7 @@ esp_err_t ScreenManager::initialize(Display& display)
 
 esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
                                      const std::tm* utcTime, const char* status,
-                                     const char* date)
+                                     const char* date, const WeatherData& weather)
 {
     if (!initialized_) {
         return ESP_ERR_INVALID_STATE;
@@ -104,7 +104,7 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
     }
 
     if (activeScreen_ == FIRST_SCREEN) {
-        return ESP_OK;
+        return weatherScreen_.update(localTime, status, weather);
     }
 
     return clockDesigns_[activeScreen_ - 1]->update(localTime, utcTime, status, date);
@@ -135,10 +135,13 @@ void ScreenManager::tapEventHandler(lv_event_t* event)
         ESP_LOGE(TAG, "Tap event is missing its screen manager or input device");
         return;
     }
-    if (manager->activeScreen_ == FIRST_SCREEN ||
-        lv_event_get_current_target(event) != manager->screens_[manager->activeScreen_] ||
+    if (lv_event_get_current_target(event) != manager->screens_[manager->activeScreen_] ||
         (manager->activeScreen_ == BEDSIDE_SCREEN && manager->bedsideDragged_) ||
         lv_indev_get_gesture_dir(inputDevice) != LV_DIR_NONE) {
+        return;
+    }
+    if (manager->activeScreen_ == FIRST_SCREEN) {
+        manager->weatherScreen_.nextDesign();
         return;
     }
 

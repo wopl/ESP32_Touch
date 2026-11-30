@@ -7,5 +7,6 @@
 #pragma once
 
 // Keep these declarations in sync with secret.h. Copy this file to secret.h and replace the values.
+constexpr const char* WEATHER_ARTWORK_URL = "";
 constexpr const char* WIFI_SSID = "dummy-ssid";
 constexpr const char* WIFI_PASSWORD = "dummy-password";

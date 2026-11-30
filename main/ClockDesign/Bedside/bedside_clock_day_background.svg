@@ -23,7 +23,7 @@
   <circle cx="240" cy="233" r="217" fill="#050404" stroke="#100c0a" stroke-width="2" />
   <circle cx="240" cy="233" r="207" fill="url(#rim)" stroke="#535353" stroke-width="1" />
   <circle cx="240" cy="233" r="198" fill="#040303" stroke="#080706" stroke-width="3" />
-  <circle cx="240" cy="233" r="193" fill="url(#face)" stroke="#333333" stroke-width="1" />
+  <circle cx="240" cy="233" r="193" fill="url(#face)" stroke="#b74639" stroke-width="1" />
   <circle cx="240" cy="233" r="183" fill="none" stroke="#464646" stroke-width="1" />
   <g transform="translate(0 233)">
     <g transform="translate(0 -233)">
@@ -46,5 +46,4 @@
   <circle cx="240" cy="233" r="7" fill="#303030" stroke="#d4d4d4" stroke-width="1" />
   <circle cx="240" cy="233" r="2" fill="#eeeeee" />
   <rect x="164" y="293" width="152" height="49" rx="5" fill="#040302" stroke="#b74639" stroke-width="1" />
-  <path d="M206 365 H274" stroke="#79372f" stroke-width="1" />
 </svg>

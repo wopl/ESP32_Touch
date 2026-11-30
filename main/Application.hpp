@@ -10,6 +10,8 @@
 #include "ScreenManager.hpp"
 #include "TimeService.hpp"
 #include "WifiManager.hpp"
+#include "WeatherDesign/WeatherService.hpp"
+#include "WeatherDesign/WeatherArtwork.hpp"
 
 class Application final {
 public:
@@ -20,4 +22,6 @@ private:
     ScreenManager screenManager_;
     WifiManager wifiManager_;
     TimeService timeService_;
+    WeatherService weatherService_;
+    WeatherArtwork weatherArtwork_;
 };

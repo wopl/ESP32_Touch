@@ -16,15 +16,17 @@
 #include "ClockDesign/Bedside/BedsideClockDesign.hpp"
 #include "ClockDesign/ClockDesign.hpp"
 #include "ClockDesign/Locomotive/LocomotiveClockDesignV2.hpp"
-#include "MessageScreen.hpp"
+#include "WeatherDesign/WeatherScreen.hpp"
 
 class Display;
+class WeatherArtwork;
 
 class ScreenManager final {
 public:
-    esp_err_t initialize(Display& display);
+    esp_err_t initialize(Display& display, WeatherArtwork& artwork);
     esp_err_t updateClock(Display& display, const std::tm* localTime,
-                          const std::tm* utcTime, const char* status, const char* date);
+                          const std::tm* utcTime, const char* status, const char* date,
+                          const WeatherData& weather);
 
 private:
     static void gestureEventHandler(lv_event_t* event);
@@ -41,7 +43,7 @@ private:
     static constexpr std::size_t SCREEN_COUNT = CLOCK_DESIGN_COUNT + 1;
     static constexpr std::size_t BEDSIDE_SCREEN = 3;
 
-    MessageScreen messageScreen_;
+    WeatherScreen weatherScreen_;
     LocomotiveClockDesignV2 locomotiveClockV2_;
     AviatorClockDesign aviatorClock_;
     BedsideClockDesign bedsideClock_;
