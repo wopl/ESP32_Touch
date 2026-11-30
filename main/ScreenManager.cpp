@@ -12,13 +12,14 @@
 namespace {
 constexpr char TAG[] = "SCREEN_MANAGER";
 
-void disableScrolling(lv_obj_t* object)
+void prepareInput(lv_obj_t* object)
 {
     lv_obj_remove_flag(object, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(object, LV_OBJ_FLAG_EVENT_BUBBLE);
 
     const uint32_t childCount = lv_obj_get_child_count(object);
     for (uint32_t index = 0; index < childCount; ++index) {
-        disableScrolling(lv_obj_get_child(object, index));
+        prepareInput(lv_obj_get_child(object, index));
     }
 }
 }
@@ -58,8 +59,11 @@ esp_err_t ScreenManager::initialize(Display& display)
     }
 
     for (lv_obj_t* screen : screens_) {
-        disableScrolling(screen);
+        prepareInput(screen);
         if (lv_obj_add_event_cb(screen, gestureEventHandler, LV_EVENT_GESTURE, this) == nullptr) {
+            return ESP_ERR_NO_MEM;
+        }
+        if (lv_obj_add_event_cb(screen, tapEventHandler, LV_EVENT_CLICKED, this) == nullptr) {
             return ESP_ERR_NO_MEM;
         }
     }
@@ -69,7 +73,8 @@ esp_err_t ScreenManager::initialize(Display& display)
 }
 
 esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
-                                     const char* status, const char* date)
+                                     const std::tm* utcTime, const char* status,
+                                     const char* date)
 {
     if (!initialized_) {
         return ESP_ERR_INVALID_STATE;
@@ -84,7 +89,7 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
         return ESP_OK;
     }
 
-    return clockDesigns_[activeScreen_ - 1]->update(localTime, status, date);
+    return clockDesigns_[activeScreen_ - 1]->update(localTime, utcTime, status, date);
 }
 
 void ScreenManager::gestureEventHandler(lv_event_t* event)
@@ -101,12 +106,33 @@ void ScreenManager::gestureEventHandler(lv_event_t* event)
     manager->handleGesture(direction);
 }
 
+void ScreenManager::tapEventHandler(lv_event_t* event)
+{
+    auto* manager = static_cast<ScreenManager*>(lv_event_get_user_data(event));
+    lv_indev_t* inputDevice = lv_indev_active();
+    if (manager == nullptr || inputDevice == nullptr) {
+        ESP_LOGE(TAG, "Tap event is missing its screen manager or input device");
+        return;
+    }
+    if (manager->activeScreen_ == FIRST_SCREEN ||
+        lv_event_get_current_target(event) != manager->screens_[manager->activeScreen_] ||
+        lv_indev_get_gesture_dir(inputDevice) != LV_DIR_NONE) {
+        return;
+    }
+
+    manager->selectedClock_ = (manager->selectedClock_ + 1) % CLOCK_DESIGN_COUNT;
+    manager->activeScreen_ = manager->selectedClock_ + 1;
+    ESP_LOGI(TAG, "Switching to clock design %u",
+             static_cast<unsigned>(manager->selectedClock_));
+    lv_screen_load(manager->screens_[manager->activeScreen_]);
+}
+
 void ScreenManager::handleGesture(lv_dir_t direction)
 {
-    if (direction == LV_DIR_LEFT && activeScreen_ + 1 < SCREEN_COUNT) {
-        ++activeScreen_;
-    } else if (direction == LV_DIR_RIGHT && activeScreen_ > FIRST_SCREEN) {
-        --activeScreen_;
+    if (direction == LV_DIR_LEFT && activeScreen_ == FIRST_SCREEN) {
+        activeScreen_ = selectedClock_ + 1;
+    } else if (direction == LV_DIR_RIGHT && activeScreen_ != FIRST_SCREEN) {
+        activeScreen_ = FIRST_SCREEN;
     } else {
         return;
     }

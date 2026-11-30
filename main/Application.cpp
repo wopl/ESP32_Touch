@@ -42,17 +42,20 @@ void Application::run()
         }
 
         std::tm localTime = {};
+        std::tm utcTime = {};
         char dateText[16] = {};
         const std::tm* displayedTime = nullptr;
+        const std::tm* displayedUtc = nullptr;
         const char* statusText = "WIFI OFFLINE";
 
         if (timeInitializationFailed) {
             statusText = "TIME ERROR";
         } else if (timeService_.isInitialized()) {
             const esp_err_t timeError =
-                timeService_.getLocalDateTime(localTime, dateText, sizeof(dateText));
+                timeService_.getLocalDateTime(localTime, utcTime, dateText, sizeof(dateText));
             if (timeError == ESP_OK) {
                 displayedTime = &localTime;
+                displayedUtc = &utcTime;
             } else if (timeError == ESP_ERR_INVALID_STATE) {
                 statusText = "SYNCING NTP";
             } else {
@@ -67,7 +70,7 @@ void Application::run()
         }
 
         ESP_ERROR_CHECK(
-            screenManager_.updateClock(display_, displayedTime, statusText, dateText));
+            screenManager_.updateClock(display_, displayedTime, displayedUtc, statusText, dateText));
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }
 }

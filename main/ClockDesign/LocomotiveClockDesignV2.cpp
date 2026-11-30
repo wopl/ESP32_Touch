@@ -283,9 +283,10 @@ esp_err_t LocomotiveClockDesignV2::createHand(lv_obj_t* parent, HandLayers& hand
     return ESP_OK;
 }
 
-esp_err_t LocomotiveClockDesignV2::update(const std::tm* localTime, const char* status,
-                              const char* date)
+esp_err_t LocomotiveClockDesignV2::update(const std::tm* localTime, const std::tm* utcTime,
+                                         const char* status, const char* date)
 {
+    (void)utcTime;
     if (mainHandLayer_ == nullptr || secondsDial_ == nullptr || dayDial_ == nullptr ||
         infoLabel_ == nullptr) {
         return ESP_ERR_INVALID_STATE;

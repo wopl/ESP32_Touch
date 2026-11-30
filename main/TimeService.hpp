@@ -15,8 +15,8 @@
 class TimeService final {
 public:
     esp_err_t initialize();
-    esp_err_t getLocalDateTime(std::tm& localTime, char* dateBuffer,
-                               std::size_t dateBufferSize) const;
+    esp_err_t getLocalDateTime(std::tm& localTime, std::tm& utcTime,
+                               char* dateBuffer, std::size_t dateBufferSize) const;
     bool isInitialized() const { return initialized_; }
 
 private:

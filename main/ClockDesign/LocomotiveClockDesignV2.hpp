@@ -11,8 +11,8 @@
 class LocomotiveClockDesignV2 final : public ClockDesign {
 public:
     esp_err_t create(lv_obj_t* parent) override;
-    esp_err_t update(const std::tm* localTime, const char* status,
-                     const char* date) override;
+    esp_err_t update(const std::tm* localTime, const std::tm* utcTime,
+                     const char* status, const char* date) override;
 
 private:
     enum class HandStyle {
