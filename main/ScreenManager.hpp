@@ -7,11 +7,13 @@
 #pragma once
 
 #include <cstddef>
+#include <ctime>
 
 #include "esp_err.h"
 #include "lvgl.h"
 
-#include "ClockScreen.hpp"
+#include "ClockDesign/ClockDesign.hpp"
+#include "ClockDesign/LocomotiveClockDesignV2.hpp"
 #include "MessageScreen.hpp"
 
 class Display;
@@ -19,19 +21,21 @@ class Display;
 class ScreenManager final {
 public:
     esp_err_t initialize(Display& display);
-    esp_err_t updateClock(Display& display, const char* time, const char* date);
+    esp_err_t updateClock(Display& display, const std::tm* localTime,
+                          const char* status, const char* date);
 
 private:
     static void gestureEventHandler(lv_event_t* event);
     void handleGesture(lv_dir_t direction);
 
     static constexpr std::size_t FIRST_SCREEN = 0;
-    static constexpr std::size_t SECOND_SCREEN = 1;
-    static constexpr std::size_t SCREEN_COUNT = 2;
+    static constexpr std::size_t CLOCK_DESIGN_COUNT = 1;
+    static constexpr std::size_t SCREEN_COUNT = CLOCK_DESIGN_COUNT + 1;
 
     MessageScreen messageScreen_;
-    ClockScreen clockScreen_;
-    lv_obj_t* screens_[SCREEN_COUNT] = {nullptr, nullptr};
+    LocomotiveClockDesignV2 locomotiveClockV2_;
+    ClockDesign* clockDesigns_[CLOCK_DESIGN_COUNT] = {&locomotiveClockV2_};
+    lv_obj_t* screens_[SCREEN_COUNT] = {};
     std::size_t activeScreen_ = FIRST_SCREEN;
     bool initialized_ = false;
 };

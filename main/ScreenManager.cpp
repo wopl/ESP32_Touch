@@ -11,7 +11,16 @@
 
 namespace {
 constexpr char TAG[] = "SCREEN_MANAGER";
-constexpr uint32_t SCREEN_TRANSITION_MS = 250;
+
+void disableScrolling(lv_obj_t* object)
+{
+    lv_obj_remove_flag(object, LV_OBJ_FLAG_SCROLLABLE);
+
+    const uint32_t childCount = lv_obj_get_child_count(object);
+    for (uint32_t index = 0; index < childCount; ++index) {
+        disableScrolling(lv_obj_get_child(object, index));
+    }
+}
 }
 
 esp_err_t ScreenManager::initialize(Display& display)
@@ -30,22 +39,26 @@ esp_err_t ScreenManager::initialize(Display& display)
         return ESP_ERR_INVALID_STATE;
     }
 
-    screens_[SECOND_SCREEN] = lv_obj_create(nullptr);
-    if (screens_[SECOND_SCREEN] == nullptr) {
-        return ESP_ERR_NO_MEM;
-    }
-
     esp_err_t error = messageScreen_.create(screens_[FIRST_SCREEN], "Hello, World!");
     if (error != ESP_OK) {
         return error;
     }
 
-    error = clockScreen_.create(screens_[SECOND_SCREEN]);
-    if (error != ESP_OK) {
-        return error;
+    for (std::size_t index = 0; index < CLOCK_DESIGN_COUNT; ++index) {
+        const std::size_t screenIndex = index + 1;
+        screens_[screenIndex] = lv_obj_create(nullptr);
+        if (screens_[screenIndex] == nullptr) {
+            return ESP_ERR_NO_MEM;
+        }
+
+        error = clockDesigns_[index]->create(screens_[screenIndex]);
+        if (error != ESP_OK) {
+            return error;
+        }
     }
 
     for (lv_obj_t* screen : screens_) {
+        disableScrolling(screen);
         if (lv_obj_add_event_cb(screen, gestureEventHandler, LV_EVENT_GESTURE, this) == nullptr) {
             return ESP_ERR_NO_MEM;
         }
@@ -55,7 +68,8 @@ esp_err_t ScreenManager::initialize(Display& display)
     return ESP_OK;
 }
 
-esp_err_t ScreenManager::updateClock(Display& display, const char* time, const char* date)
+esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
+                                     const char* status, const char* date)
 {
     if (!initialized_) {
         return ESP_ERR_INVALID_STATE;
@@ -66,7 +80,11 @@ esp_err_t ScreenManager::updateClock(Display& display, const char* time, const c
         return lock.status();
     }
 
-    return clockScreen_.update(time, date);
+    if (activeScreen_ == FIRST_SCREEN) {
+        return ESP_OK;
+    }
+
+    return clockDesigns_[activeScreen_ - 1]->update(localTime, status, date);
 }
 
 void ScreenManager::gestureEventHandler(lv_event_t* event)
@@ -78,18 +96,21 @@ void ScreenManager::gestureEventHandler(lv_event_t* event)
         return;
     }
 
-    manager->handleGesture(lv_indev_get_gesture_dir(inputDevice));
+    const lv_dir_t direction = lv_indev_get_gesture_dir(inputDevice);
+    ESP_LOGI(TAG, "Gesture detected, direction=%d", static_cast<int>(direction));
+    manager->handleGesture(direction);
 }
 
 void ScreenManager::handleGesture(lv_dir_t direction)
 {
-    if (direction == LV_DIR_LEFT && activeScreen_ == FIRST_SCREEN) {
-        lv_screen_load_anim(screens_[SECOND_SCREEN], LV_SCREEN_LOAD_ANIM_MOVE_LEFT,
-                            SCREEN_TRANSITION_MS, 0, false);
-        activeScreen_ = SECOND_SCREEN;
-    } else if (direction == LV_DIR_RIGHT && activeScreen_ == SECOND_SCREEN) {
-        lv_screen_load_anim(screens_[FIRST_SCREEN], LV_SCREEN_LOAD_ANIM_MOVE_RIGHT,
-                            SCREEN_TRANSITION_MS, 0, false);
-        activeScreen_ = FIRST_SCREEN;
+    if (direction == LV_DIR_LEFT && activeScreen_ + 1 < SCREEN_COUNT) {
+        ++activeScreen_;
+    } else if (direction == LV_DIR_RIGHT && activeScreen_ > FIRST_SCREEN) {
+        --activeScreen_;
+    } else {
+        return;
     }
+
+    ESP_LOGI(TAG, "Switching to screen %u", static_cast<unsigned>(activeScreen_));
+    lv_screen_load(screens_[activeScreen_]);
 }

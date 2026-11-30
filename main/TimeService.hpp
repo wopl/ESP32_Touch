@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstddef>
+#include <ctime>
 #include <sys/time.h>
 
 #include "esp_err.h"
@@ -14,8 +15,8 @@
 class TimeService final {
 public:
     esp_err_t initialize();
-    esp_err_t getLocalDateTime(char* timeBuffer, std::size_t timeBufferSize,
-                               char* dateBuffer, std::size_t dateBufferSize) const;
+    esp_err_t getLocalDateTime(std::tm& localTime, char* dateBuffer,
+                               std::size_t dateBufferSize) const;
     bool isInitialized() const { return initialized_; }
 
 private:

@@ -28,14 +28,15 @@ You should see serial output:
 ```
 I (XXX) HELLO_WORLD: Hello World from ESP32-S3!
 I (XXX) HELLO_WORLD: Running on FreeRTOS with C++
-I (XXX) HELLO_WORLD: Tick - FreeRTOS scheduler active
 ```
 
 The display shows **Hello, World!** on a dark background. Swipe left to show
-**Hello, Wolfram!** with the current time and date; swipe right to return.
-The clock synchronizes the ESP-IDF system time with `pool.ntp.org` and uses
-the `Europe/Berlin` timezone, including daylight-saving changes. Wi-Fi
-credentials must be configured in the ignored `main/secret.h` file.
+the locomotive-inspired clock, with a central dial, brass hands, seconds and
+24-hour sub-dials, and a date/status plaque. Swipe right to return.
+The clock synchronizes the
+ESP-IDF system time with `pool.ntp.org` and uses the `Europe/Berlin` timezone,
+including daylight-saving changes. Wi-Fi credentials must be configured in the
+ignored `main/secret.h` file.
 
 The project uses
 the Waveshare board-support component and LVGL; their pinned dependencies are
@@ -53,7 +54,7 @@ and replace the dummy values. `main/secret.h` is ignored by Git.
 ├── main/
 │   ├── CMakeLists.txt   - Component config
 │   ├── Application.cpp/.hpp - App startup and FreeRTOS loop
-│   ├── ClockScreen.cpp/.hpp - Clock and date display
+│   ├── ClockDesign/     - Clock designs, backgrounds, and reference images
 │   ├── Display.cpp/.hpp - Waveshare BSP and LVGL locking
 │   ├── MessageScreen.cpp/.hpp - Reusable text screen
 │   ├── ScreenManager.cpp/.hpp - Two-screen swipe navigation

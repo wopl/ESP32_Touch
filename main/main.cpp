@@ -8,6 +8,6 @@
 
 extern "C" void app_main(void)
 {
-    Application application;
+    static Application application;
     application.run();
 }

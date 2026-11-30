@@ -41,32 +41,33 @@ void Application::run()
             }
         }
 
-        char timeText[16] = {};
-        char dateText[32] = {};
-        const char* displayedTime = "Wi-Fi unavailable";
+        std::tm localTime = {};
+        char dateText[16] = {};
+        const std::tm* displayedTime = nullptr;
+        const char* statusText = "WIFI OFFLINE";
 
         if (timeInitializationFailed) {
-            displayedTime = "Time service failed";
+            statusText = "TIME ERROR";
         } else if (timeService_.isInitialized()) {
             const esp_err_t timeError =
-                timeService_.getLocalDateTime(timeText, sizeof(timeText),
-                                              dateText, sizeof(dateText));
+                timeService_.getLocalDateTime(localTime, dateText, sizeof(dateText));
             if (timeError == ESP_OK) {
-                displayedTime = timeText;
+                displayedTime = &localTime;
             } else if (timeError == ESP_ERR_INVALID_STATE) {
-                displayedTime = "Synchronizing time...";
+                statusText = "SYNCING NTP";
             } else {
                 ESP_LOGE(TAG, "Could not read local time: %s",
                          esp_err_to_name(timeError));
-                displayedTime = "Time unavailable";
+                statusText = "CLOCK ERROR";
             }
         } else if (wifiManager_.isInitialized()) {
-            displayedTime = wifiManager_.isConnected()
-                                ? "Starting time service..."
-                                : "Connecting to Wi-Fi...";
+            statusText = wifiManager_.isConnected()
+                             ? "STARTING NTP"
+                             : "CONNECTING WIFI";
         }
 
-        ESP_ERROR_CHECK(screenManager_.updateClock(display_, displayedTime, dateText));
+        ESP_ERROR_CHECK(
+            screenManager_.updateClock(display_, displayedTime, statusText, dateText));
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }
 }

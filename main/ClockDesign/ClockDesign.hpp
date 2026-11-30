@@ -1,20 +1,21 @@
 // #############################################################################
 // ##                                                                         ##
-// ## ClockScreen.hpp                           (c) Wolfram Plettscher 11/2026 ##
+// ## ClockDesign.hpp                           (c) Wolfram Plettscher 11/2026 ##
 // ##                                                                         ##
 // #############################################################################
 
 #pragma once
 
+#include <ctime>
+
 #include "esp_err.h"
 #include "lvgl.h"
 
-class ClockScreen final {
+class ClockDesign {
 public:
-    esp_err_t create(lv_obj_t* parent);
-    esp_err_t update(const char* time, const char* date) const;
+    virtual ~ClockDesign() = default;
 
-private:
-    lv_obj_t* timeLabel_ = nullptr;
-    lv_obj_t* dateLabel_ = nullptr;
+    virtual esp_err_t create(lv_obj_t* parent) = 0;
+    virtual esp_err_t update(const std::tm* localTime, const char* status,
+                             const char* date) = 0;
 };
