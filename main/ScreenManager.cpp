@@ -40,7 +40,7 @@ esp_err_t ScreenManager::initialize(Display& display)
         return error;
     }
 
-    error = messageScreen_.create(screens_[SECOND_SCREEN], "Hello, Wolfram!");
+    error = clockScreen_.create(screens_[SECOND_SCREEN]);
     if (error != ESP_OK) {
         return error;
     }
@@ -53,6 +53,20 @@ esp_err_t ScreenManager::initialize(Display& display)
 
     initialized_ = true;
     return ESP_OK;
+}
+
+esp_err_t ScreenManager::updateClock(Display& display, const char* time, const char* date)
+{
+    if (!initialized_) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    Display::LockGuard lock(display, 1000);
+    if (lock.status() != ESP_OK) {
+        return lock.status();
+    }
+
+    return clockScreen_.update(time, date);
 }
 
 void ScreenManager::gestureEventHandler(lv_event_t* event)
