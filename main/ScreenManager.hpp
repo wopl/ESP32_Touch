@@ -16,16 +16,17 @@
 #include "ClockDesign/Bedside/BedsideClockDesign.hpp"
 #include "ClockDesign/ClockDesign.hpp"
 #include "ClockDesign/Locomotive/LocomotiveClockDesignV2.hpp"
+#include "CameraScreen.hpp"
 #include "HomeScreen.hpp"
-#include "MessageScreen.hpp"
 #include "WeatherDesign/WeatherScreen.hpp"
 
 class Display;
+class CameraStream;
 class WeatherArtwork;
 
 class ScreenManager final {
 public:
-    esp_err_t initialize(Display& display, WeatherArtwork& artwork);
+    esp_err_t initialize(Display& display, WeatherArtwork& artwork, CameraStream& camera);
     esp_err_t updateClock(Display& display, const std::tm* localTime,
                           const std::tm* utcTime, const char* status, const char* date,
                           const WeatherData& weather, const IndoorData& indoor);
@@ -52,7 +53,7 @@ private:
     static constexpr std::size_t SCREEN_COUNT = CAM_SCREEN + 1;
 
     HomeScreen homeScreen_;
-    MessageScreen messageScreen_;
+    CameraScreen cameraScreen_;
     WeatherScreen weatherScreen_;
     LocomotiveClockDesignV2 locomotiveClockV2_;
     AviatorClockDesign aviatorClock_;
@@ -62,6 +63,7 @@ private:
     };
     lv_obj_t* screens_[SCREEN_COUNT] = {};
     Display* display_ = nullptr;
+    CameraStream* camera_ = nullptr;
     std::size_t activeScreen_ = HOME_SCREEN;
     std::size_t selectedClock_ = 0;
     int bedsideBrightness_ = 8;

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Display.hpp"
+#include "CameraStream.hpp"
 #include "ScreenManager.hpp"
 #include "TimeService.hpp"
 #include "WifiManager.hpp"
@@ -20,6 +21,7 @@ public:
 
 private:
     Display display_;
+    CameraStream cameraStream_;
     ScreenManager screenManager_;
     WifiManager wifiManager_;
     TimeService timeService_;

@@ -19,7 +19,8 @@ constexpr TickType_t CLOCK_UPDATE_INTERVAL = pdMS_TO_TICKS(1000);
 void Application::run()
 {
     ESP_ERROR_CHECK(display_.initialize());
-    ESP_ERROR_CHECK(screenManager_.initialize(display_, weatherArtwork_));
+    ESP_ERROR_CHECK(cameraStream_.initialize(wifiManager_, weatherArtwork_));
+    ESP_ERROR_CHECK(screenManager_.initialize(display_, weatherArtwork_, cameraStream_));
 
     const esp_err_t wifiError = wifiManager_.initialize();
     if (wifiError != ESP_OK) {

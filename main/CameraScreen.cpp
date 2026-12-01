@@ -46,6 +46,7 @@ esp_err_t CameraScreen::create(lv_obj_t* parent, CameraStream& stream)
 void CameraScreen::reset()
 {
     lv_obj_add_flag(image_, LV_OBJ_FLAG_HIDDEN);
+    lv_image_set_src(image_, nullptr);
     lv_obj_remove_flag(label_, LV_OBJ_FLAG_HIDDEN);
     char text[32] = {};
     std::snprintf(text, sizeof(text), "%s\nVerbinde ...", stream_->cameraName());
@@ -60,6 +61,9 @@ void CameraScreen::timerHandler(lv_timer_t* timer)
 
 void CameraScreen::refresh()
 {
+    if (!stream_->isActive()) {
+        return;
+    }
     const lv_image_dsc_t* frame = stream_->takeFrame();
     if (frame != nullptr) {
         lv_image_set_src(image_, frame);

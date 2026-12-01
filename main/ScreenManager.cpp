@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "CameraStream.hpp"
 #include "Display.hpp"
 #include "esp_log.h"
 
@@ -31,7 +32,7 @@ void prepareInput(lv_obj_t* object)
 }
 }
 
-esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
+esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, CameraStream& camera)
 {
     if (initialized_) {
         return ESP_OK;
@@ -82,7 +83,7 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
     if (screens_[CAM_SCREEN] == nullptr) {
         return ESP_ERR_NO_MEM;
     }
-    error = messageScreen_.create(screens_[CAM_SCREEN], "CAM\nNoch nicht implementiert");
+    error = cameraScreen_.create(screens_[CAM_SCREEN], camera);
     if (error != ESP_OK) {
         return error;
     }
@@ -110,6 +111,7 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
     }
 
     display_ = &display;
+    camera_ = &camera;
     initialized_ = true;
     return ESP_OK;
 }
@@ -170,6 +172,12 @@ void ScreenManager::tapEventHandler(lv_event_t* event)
         return;
     }
     
+    if (manager->activeScreen_ == CAM_SCREEN) {
+        manager->camera_->selectNextCamera();
+        manager->cameraScreen_.reset();
+        return;
+    }
+
     if (manager->activeScreen_ == WEATHER_SCREEN) {
         manager->weatherScreen_.nextDesign();
         return;
@@ -319,6 +327,13 @@ esp_err_t ScreenManager::showScreen(std::size_t screenIndex)
 
     bedsidePressActive_ = false;
     bedsideDragged_ = false;
+    if (screenIndex == CAM_SCREEN && activeScreen_ != CAM_SCREEN) {
+        cameraScreen_.reset();
+        camera_->setActive(true);
+    } else if (activeScreen_ == CAM_SCREEN && screenIndex != CAM_SCREEN) {
+        cameraScreen_.reset();
+        camera_->setActive(false);
+    }
     activeScreen_ = screenIndex;
     lv_screen_load(screens_[activeScreen_]);
     return ESP_OK;

@@ -2,6 +2,8 @@ idf_component_register(
     SRCS
         "main.cpp"
         "Application.cpp"
+        "CameraScreen.cpp"
+        "CameraStream.cpp"
         "ClockDesign/Aviator/AviatorClockDesign.cpp"
         "ClockDesign/Bedside/BedsideClockDesign.cpp"
         "ClockDesign/Locomotive/LocomotiveClockDesignV2.cpp"
@@ -19,7 +21,7 @@ idf_component_register(
         "WeatherDesign/WeatherService.cpp"
         "WifiManager.cpp"
     INCLUDE_DIRS "."
-    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi espressif__cjson mbedtls nvs_flash
+    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi espressif__cjson espressif__esp_jpeg mbedtls nvs_flash
     EMBED_FILES
         "ClockDesign/Aviator/aviator_clock_background_rgb565.bin"
         "ClockDesign/Aviator/aviator_clock_pivot_argb8888.bin"

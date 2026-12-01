@@ -12,6 +12,7 @@
 #include <strings.h>
 
 #include "WifiManager.hpp"
+#include "WeatherDesign/WeatherArtwork.hpp"
 #include "secret.h"
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
@@ -52,11 +53,12 @@ Source sourceFor(int camera)
 
 void CameraStream::selectNextCamera()
 {
-    camera_ = 1 - camera_.load();
     portENTER_CRITICAL(&lock_);
+    camera_ = 1 - camera_.load();
+    ++generation_;
     ready_ = -1;
-    portEXIT_CRITICAL(&lock_);
     state_ = State::CONNECTING;
+    portEXIT_CRITICAL(&lock_);
 }
 
 const char* CameraStream::cameraName() const
@@ -64,14 +66,16 @@ const char* CameraStream::cameraName() const
     return sourceFor(camera_.load()).name;
 }
 
-esp_err_t CameraStream::initialize(const WifiManager& wifi)
+esp_err_t CameraStream::initialize(const WifiManager& wifi, WeatherArtwork& artwork)
 {
     if (wifi_ != nullptr) {
         return ESP_ERR_INVALID_STATE;
     }
     wifi_ = &wifi;
+    artwork_ = &artwork;
     if (xTaskCreate(taskEntry, "camera", 8192, this, 2, nullptr) != pdPASS) {
         wifi_ = nullptr;
+        artwork_ = nullptr;
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -79,22 +83,25 @@ esp_err_t CameraStream::initialize(const WifiManager& wifi)
 
 void CameraStream::setActive(bool active)
 {
+    portENTER_CRITICAL(&lock_);
+    ++generation_;
     if (active) {
-        portENTER_CRITICAL(&lock_);
+        artwork_->setPaused(true);
         ready_ = -1;
-        portEXIT_CRITICAL(&lock_);
         state_ = State::CONNECTING;
     } else {
+        ready_ = -1;
         state_ = State::IDLE;
     }
     active_ = active;
+    portEXIT_CRITICAL(&lock_);
 }
 
 const lv_image_dsc_t* CameraStream::takeFrame()
 {
     const lv_image_dsc_t* frame = nullptr;
     portENTER_CRITICAL(&lock_);
-    if (ready_ >= 0) {
+    if (active_ && ready_ >= 0) {
         front_ = ready_;
         ready_ = -1;
         frame = &frames_[front_];
@@ -148,19 +155,24 @@ esp_err_t CameraStream::decodeInto(int buffer, const uint8_t* jpeg, std::size_t 
 }
 
 // Polls single JPEGs from the camera; the image profile in the URL defines size and view.
-esp_err_t CameraStream::streamFrames(uint8_t* buffer, int& failures)
+esp_err_t CameraStream::streamFrames(uint8_t* buffer, int& failures, uint32_t generation)
 {
     const int selected = camera_.load();
     const Source source = sourceFor(selected);
     char url[192] = {};
+    int urlLength;
     if (std::strncmp(source.host, "http", 4) == 0) {
-        std::snprintf(url, sizeof(url), "%s", source.host);
+        urlLength = std::snprintf(url, sizeof(url), "%s", source.host);
     } else {
-        std::snprintf(url, sizeof(url), "http://%s/cgi-bin/image.jpg?imgprof=ESP32Touch",
-                      source.host);
+        urlLength = std::snprintf(url, sizeof(url), "http://%s/cgi-bin/image.jpg?imgprof=ESP32Touch",
+                                  source.host);
+    }
+    if (urlLength < 0 || static_cast<std::size_t>(urlLength) >= sizeof(url)) {
+        ESP_LOGE(TAG, "Camera URL is too long");
+        return ESP_ERR_INVALID_SIZE;
     }
     uint32_t frameCount = 0;
-    while (active_ && camera_ == selected) {
+    while (active_ && generation_ == generation) {
         esp_http_client_config_t config = {};
         config.url = url;
         config.username = source.user;
@@ -196,23 +208,36 @@ esp_err_t CameraStream::streamFrames(uint8_t* buffer, int& failures)
                 have += static_cast<std::size_t>(count);
             }
         }
+        if (error == ESP_OK && have == MAX_JPEG_SIZE &&
+            !esp_http_client_is_complete_data_received(client)) {
+            error = ESP_ERR_INVALID_SIZE;
+        }
         esp_http_client_close(client);
         esp_http_client_cleanup(client);
+        if (!active_ || generation_ != generation) {
+            return ESP_OK;
+        }
         if (error == ESP_OK && have == 0) {
             error = ESP_ERR_INVALID_RESPONSE;
         }
         if (error == ESP_OK) {
             portENTER_CRITICAL(&lock_);
             const int target = 1 - front_;
+            ready_ = -1;
             portEXIT_CRITICAL(&lock_);
             error = decodeInto(target, buffer, have);
-            if (error == ESP_OK && camera_ == selected) {
+            if (error == ESP_OK) {
                 portENTER_CRITICAL(&lock_);
-                ready_ = target;
+                const bool current = active_ && generation_ == generation;
+                if (current) {
+                    ready_ = target;
+                    state_ = State::STREAMING;
+                }
                 portEXIT_CRITICAL(&lock_);
-                failures = 0;
-                state_ = State::STREAMING;
-                if (++frameCount % 20 == 1) {
+                if (current) {
+                    failures = 0;
+                }
+                if (current && ++frameCount % 20 == 1) {
                     ESP_LOGI(TAG, "Frame %u: %u bytes", static_cast<unsigned>(frameCount),
                              static_cast<unsigned>(have));
                 }
@@ -258,6 +283,7 @@ void CameraStream::run()
     uint8_t* buffer = nullptr;
     int failures = 0;
     int idleTicks = 0;
+    uint32_t previousGeneration = generation_.load();
     for (;;) {
         if (!active_) {
             failures = 0;
@@ -265,35 +291,68 @@ void CameraStream::run()
             if (buffer != nullptr && ++idleTicks >= RELEASE_DELAY_TICKS) {
                 releaseBuffers(buffer);
             }
+            if (buffer == nullptr) {
+                portENTER_CRITICAL(&lock_);
+                if (!active_) {
+                    artwork_->setPaused(false);
+                }
+                portEXIT_CRITICAL(&lock_);
+            }
             vTaskDelay(IDLE_DELAY);
             continue;
         }
         idleTicks = 0;
+        if (!artwork_->pausedAndIdle()) {
+            vTaskDelay(IDLE_DELAY);
+            continue;
+        }
+        const uint32_t generation = generation_.load();
+        if (generation != previousGeneration) {
+            failures = 0;
+            previousGeneration = generation;
+        }
         const Source source = sourceFor(camera_.load());
         if (source.host[0] == '\0' || source.user[0] == '\0') {
-            state_ = State::NOT_CONFIGURED;
+            portENTER_CRITICAL(&lock_);
+            if (active_ && generation_ == generation) {
+                state_ = State::NOT_CONFIGURED;
+            }
+            portEXIT_CRITICAL(&lock_);
             vTaskDelay(RETRY_DELAY);
             continue;
         }
         if (!wifi_->isConnected()) {
-            state_ = State::CONNECTING;
+            portENTER_CRITICAL(&lock_);
+            if (active_ && generation_ == generation) {
+                state_ = State::CONNECTING;
+            }
+            portEXIT_CRITICAL(&lock_);
             vTaskDelay(RETRY_DELAY);
             continue;
         }
         if (buffer == nullptr && !allocateBuffers(buffer)) {
             ESP_LOGE(TAG, "No memory for camera buffers");
-            state_ = State::ERROR;
+            portENTER_CRITICAL(&lock_);
+            if (active_ && generation_ == generation) {
+                state_ = State::ERROR;
+            }
+            portEXIT_CRITICAL(&lock_);
             vTaskDelay(RETRY_DELAY);
             continue;
         }
 
-        const esp_err_t error = streamFrames(buffer, failures);
-        if (error != ESP_OK && active_) {
-            ESP_LOGW(TAG, "Stream ended: %s", esp_err_to_name(error));
-            if (++failures >= FAILURES_BEFORE_ERROR) {
+        const esp_err_t error = streamFrames(buffer, failures, generation);
+        if (error != ESP_OK) {
+            portENTER_CRITICAL(&lock_);
+            const bool current = active_ && generation_ == generation;
+            if (current && ++failures >= FAILURES_BEFORE_ERROR) {
                 state_ = State::ERROR;
             }
-            vTaskDelay(RETRY_DELAY);
+            portEXIT_CRITICAL(&lock_);
+            if (current) {
+                ESP_LOGW(TAG, "Stream ended: %s", esp_err_to_name(error));
+                vTaskDelay(RETRY_DELAY);
+            }
         }
     }
 }

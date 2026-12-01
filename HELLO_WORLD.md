@@ -30,7 +30,7 @@ I (XXX) HELLO_WORLD: Hello World from ESP32-S3!
 I (XXX) HELLO_WORLD: Running on FreeRTOS with C++
 ```
 
-The home menu opens Weather, Clock, Night, or the CAM placeholder. In Weather,
+The home menu opens Weather, Clock, Night, or CAM. In Weather,
 tap the dashboard to switch between its two designs. The outdoor measurements
 come from the DWD Köln/Bonn station near
 Lohmar, not from a station in Lohmar itself. Observations are normally hourly;
@@ -92,6 +92,11 @@ Swipe right from any area to return to the home menu. The clock synchronizes the
 with `pool.ntp.org` and uses the `Europe/Berlin` timezone for local time,
 including daylight-saving changes. Wi-Fi credentials must be configured in
 the ignored `main/secret.h` file.
+
+CAM fetches JPEG images from the configured Q24 or T24. Tap the image to switch
+between cameras; swipe right to return home. Set each camera's host or full image
+URL and its individual credentials in `main/secret.h`. A host alone uses the
+`ESP32Touch` image profile. Weather artwork downloads are paused while CAM is open.
 
 The project uses
 the Waveshare board-support component and LVGL; their pinned dependencies are

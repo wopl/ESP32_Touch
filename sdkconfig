@@ -3706,6 +3706,13 @@ CONFIG_IO_EXPANDER_ENABLE_GPIO_API_WRAPPER=y
 # end of ESP IO Expander
 
 #
+# JPEG Decoder
+#
+# default:
+CONFIG_JD_USE_ROM=y
+# end of JPEG Decoder
+
+#
 # ESP LCD TOUCH
 #
 # default:

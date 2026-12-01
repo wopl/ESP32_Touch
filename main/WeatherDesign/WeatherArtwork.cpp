@@ -81,6 +81,21 @@ void WeatherArtwork::request(int scene)
     std::free(discarded);
 }
 
+void WeatherArtwork::setPaused(bool paused)
+{
+    portENTER_CRITICAL(&lock_);
+    paused_ = paused;
+    portEXIT_CRITICAL(&lock_);
+}
+
+bool WeatherArtwork::pausedAndIdle()
+{
+    portENTER_CRITICAL(&lock_);
+    const bool idle = paused_ && !downloading_;
+    portEXIT_CRITICAL(&lock_);
+    return idle;
+}
+
 uint8_t* WeatherArtwork::take(int scene)
 {
     uint8_t* pixels = nullptr;
@@ -118,8 +133,21 @@ void WeatherArtwork::run()
         const int64_t now = esp_timer_get_time();
         if (scene >= 0 && connected &&
             std::time(nullptr) >= MINIMUM_VALID_TIME && now >= nextFetch) {
+            portENTER_CRITICAL(&lock_);
+            const bool startDownload = !paused_ && scene == requested_;
+            if (startDownload) {
+                downloading_ = true;
+            }
+            portEXIT_CRITICAL(&lock_);
+            if (!startDownload) {
+                vTaskDelay(pdMS_TO_TICKS(1000));
+                continue;
+            }
             uint8_t* pixels = nullptr;
             const esp_err_t error = download(scene, pixels);
+            portENTER_CRITICAL(&lock_);
+            downloading_ = false;
+            portEXIT_CRITICAL(&lock_);
             if (error == ESP_OK) {
                 portENTER_CRITICAL(&lock_);
                 const bool stillRequested = scene == requested_;

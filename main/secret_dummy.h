@@ -13,3 +13,12 @@ constexpr const char* FHEM_LIVING_URL = "";
 constexpr const char* WEATHER_ARTWORK_URL = "";
 constexpr const char* WIFI_SSID = "dummy-ssid";
 constexpr const char* WIFI_PASSWORD = "dummy-password";
+
+// MOBOTIX cameras: IP address, host name, or full image URL. Empty = not configured.
+constexpr const char* MOBOTIX_Q24_HOST = "";
+constexpr const char* MOBOTIX_T24_HOST = "";
+// Per-camera user with image access (HTTP Basic). Use dedicated users with minimal rights.
+constexpr const char* MOBOTIX_Q24_USER = "";
+constexpr const char* MOBOTIX_Q24_PASSWORD = "";
+constexpr const char* MOBOTIX_T24_USER = "";
+constexpr const char* MOBOTIX_T24_PASSWORD = "";

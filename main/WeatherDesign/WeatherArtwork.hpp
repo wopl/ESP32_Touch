@@ -11,6 +11,8 @@ class WifiManager;
 class WeatherArtwork final {
 public:
     esp_err_t initialize(const WifiManager& wifi);
+    void setPaused(bool paused);
+    bool pausedAndIdle();
     void request(int scene);
     uint8_t* take(int scene);
 
@@ -24,4 +26,6 @@ private:
     int requested_ = -1;
     int readyScene_ = -1;
     uint8_t* readyPixels_ = nullptr;
+    bool paused_ = false;
+    bool downloading_ = false;
 };
