@@ -1,4 +1,10 @@
-#Requires -Version 5.0
+﻿#Requires -Version 5.0
+# #############################################################################
+# ##                                                                         ##
+# ## build.ps1                               (c) Wolfram Plettscher 12/2026 ##
+# ##                                                                         ##
+# #############################################################################
+
 <#
 .SYNOPSIS
     Build and Flash the ESP32_Touch project
@@ -30,7 +36,7 @@ $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
 # Change to project directory
-$ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectDir = Split-Path -Parent $PSScriptRoot
 Push-Location $ProjectDir
 
 Write-Host "

@@ -1,3 +1,9 @@
+// #############################################################################
+// ##                                                                         ##
+// ## HomeScreen.cpp                           (c) Wolfram Plettscher 12/2026 ##
+// ##                                                                         ##
+// #############################################################################
+
 #include "HomeScreen.hpp"
 
 extern "C" const uint8_t _binary_home_glass_background_rgb565_bin_start[];

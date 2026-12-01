@@ -1,12 +1,11 @@
 # ESP32_Touch Development: Build & Flash Guide
 
-**STATUS: Last built and flashed successfully on 2026-12-01**
+See the [build guide](./BUILD_AND_FLASH_GUIDE.md) for the tested Windows
+command-line procedure and the [quick reference](./QUICK_START.md).
 
 ---
 
-## ⚠️ CRITICAL: How to Build & Flash This Project
-
-This document explains the **exact process** that works. If you ignore this, you will hit the same errors we had before.
+## Build and flash options
 
 ### The Problem We Solved
 
@@ -15,9 +14,11 @@ This document explains the **exact process** that works. If you ignore this, you
 - Random PATH changes don't survive between commands
 - Manual scripts break when environment resets
 
-### The Solution: Use VS Code Extension (ONLY METHOD)
+### Using ESP-IDF
 
-**Don't try to use `idf.py` directly on Windows.** Use the ESP-IDF extension's built-in commands. That's it.
+The VS Code extension is one option. Alternatively, initialize an ESP-IDF
+terminal and run `idf.py`, or use the tested incremental CMake and esptool
+commands in the build guide.
 
 ---
 
@@ -38,7 +39,7 @@ If you don't see "Device: ESP32-S3":
 
 ### 2. Project Configuration File
 
-**File:** `.vscode/settings.json` (must exist in project root)
+**File:** `.vscode/settings.json` (optional local VS Code configuration)
 
 **Check contents:**
 ```json
@@ -51,7 +52,7 @@ If you don't see "Device: ESP32-S3":
 
 **What this means:**
 - `idf.currentSetup`: Where ESP-IDF is installed (the extension knows this)
-- `idf.portWin`: Which COM port to use (COM10 on this machine)
+- `idf.portWin`: Which COM port to use (COM10 was used previously)
 - `customExtraPaths`: Python environment for tools
 
 **Don't modify these unless you know what you're doing.**
@@ -60,7 +61,7 @@ If you don't see "Device: ESP32-S3":
 
 - ESP32-S3 device connected via USB cable
 - Device Manager shows "Ports (COM & LPT)" with your device
-- Port matches `idf.portWin` in settings.json
+- When using the extension, select the port connected to the device.
 
 Check device:
 ```powershell
@@ -92,7 +93,7 @@ Get-WmiObject Win32_SerialPort | Select-Object Name, Description
 -- CXX compiler identification is GNU 15.2.0
 ...
 [100%] Built target ESP32_Touch_HelloWorld.elf
-Total image size: 3,878,783 bytes
+Successfully created ESP32-S3 image.
 ```
 
 ### Method 2: Keyboard Shortcut (If Configured)
@@ -118,7 +119,7 @@ Check `.vscode/tasks.json` for keyboard shortcuts, or configure one in VS Code s
 ```
 
 **What happens:**
-- Detects device on COM10 automatically
+- Uses the selected device port (COM10 was used previously)
 - Flashes firmware in sections:
   - Bootloader at 0x00000000
   - Partition table at 0x00008000
@@ -133,7 +134,7 @@ Writing 'bootloader/bootloader.bin' at 0x00000000...
 Writing 'partition_table/partition-table.bin' at 0x00008000...
 Writing 'ESP32_Touch_HelloWorld.bin' at 0x00010000...
 ...
-Wrote 3878896 bytes (1547369 compressed) in 24.0 seconds (1291.0 kbit/s)
+Wrote application data at 0x00010000
 Hash of data verified.
 Hard resetting via RTS pin...
 ```
@@ -183,7 +184,8 @@ Hello World!
 
 ## The Actual Build Process (What Happens Behind Scenes)
 
-This is **exactly** what the extension does when you click Build:
+The ESP-IDF build generally follows these steps; tool paths depend on the
+configured environment:
 
 ```
 Step 1: Setup Environment
@@ -192,20 +194,20 @@ Step 1: Setup Environment
 └── Set Python environment
 
 Step 2: Configure Project
-├── Run CMake with C:\esp\v6.0\esp-idf\tools\cmake\cmake.py
+├── Configure the project with ESP-IDF and CMake
 ├── Load CMakeLists.txt from project root
 ├── Detect toolchain: xtensa-esp-elf-gcc (v15.2.0)
 └── Generate build rules
 
 Step 3: Compile
-├── Compile C/C++ files in src/ and main/
+├── Compile C/C++ files in main/
 ├── Link object files
 ├── Generate ELF file
 ├── Extract binary sections
 └── Create final image: ESP32_Touch_HelloWorld.bin
 
 Step 4: Output
-├── Firmware: build/ESP32_Touch_HelloWorld.bin (3,878,783 bytes)
+├── Firmware: build/ESP32_Touch_HelloWorld.bin
 ├── Symbols: build/ESP32_Touch_HelloWorld.elf
 ├── Memory report: RAM/Flash usage
 └── Status: ✓ BUILD SUCCESSFUL
@@ -220,14 +222,13 @@ Step 1: Detect Device
 └── Handshake with device
 
 Step 2: Erase Flash
-├── Erase 0x00000000-0x00005FFF (bootloader)
-├── Erase 0x00008000-0x00008FFF (partition table)
-└── Erase 0x00010000-0x003C2FFF (application)
+├── Erase the required bootloader and partition-table regions
+└── Erase the required application region
 
 Step 3: Write Sections
-├── Write bootloader (22,496 bytes)
-├── Write partition table (3,072 bytes)
-└── Write application (3,878,896 bytes)
+├── Write bootloader
+├── Write partition table
+└── Write application
 
 Step 4: Verify & Reset
 ├── Verify hash of each section
@@ -251,16 +252,10 @@ Step 4: Verify & Reset
 
 ### Build Error: "IDF_PATH not set"
 
-**Root Cause:** `.vscode/settings.json` is missing or corrupt
+**Possible cause:** The ESP-IDF extension or environment is not configured.
 
-**Fix:**
-1. Check file exists: `.vscode/settings.json`
-2. Contains: `"idf.currentSetup": "C:\\esp\\v6.0\\esp-idf"`
-3. If missing or wrong:
-   - Open Command Palette
-   - Run: `ESP-IDF: Configure ESP-IDF Extension`
-   - Follow wizard
-   - Restart VS Code
+**Fix:** Initialize the ESP-IDF terminal environment, or run
+`ESP-IDF: Configure ESP-IDF Extension` if using the extension.
 
 ### Flash Error: "Device not found" or "Connection timeout"
 
@@ -288,7 +283,7 @@ Step 4: Verify & Reset
 1. Use better USB cable
 2. Try different USB port on computer
 3. Hold BOOT button on device while flashing starts
-4. Run: `ESP-IDF: Erase Flash` first, then try again
+4. Check the selected port and flash output before retrying.
 
 ### Device Boots But Runs Old Firmware
 
@@ -302,13 +297,13 @@ Step 4: Verify & Reset
 
 ---
 
-## Clean Rebuild (Nuclear Option)
+## Clean rebuild
 
 If you have strange errors, do a complete clean rebuild:
 
 ```
 1. Ctrl+Shift+P → ESP-IDF: Clean
-   (Deletes: build/, sdkconfig, all temp files)
+   (Cleans generated build files)
 
 2. Ctrl+Shift+P → ESP-IDF: Build
    (Full rebuild from scratch)
@@ -323,7 +318,7 @@ If you have strange errors, do a complete clean rebuild:
 
 | File | Purpose | Edit? |
 |------|---------|-------|
-| `.vscode/settings.json` | Extension configuration, paths, port | Only if path changes |
+| `.vscode/settings.json` | Optional local extension configuration, paths, port | Only if needed |
 | `.vscode/c_cpp_properties.json` | C/C++ IntelliSense config | Let extension manage |
 | `CMakeLists.txt` | Build recipe | Yes, when changing structure |
 | `main/CMakeLists.txt` | Main component config | Yes, when adding files |
@@ -349,23 +344,16 @@ If you have strange errors, do a complete clean rebuild:
 
 ## DO NOT DO THIS
 
-❌ **Don't use `idf.py` directly in PowerShell**
-   - It won't find the right paths
-   - Environment resets between commands
-   - Use the extension instead
-
-❌ **Don't set `IDF_PATH` manually in Windows**
-   - It gets reset when you restart
-   - The extension handles this
-   - Only set it for one PowerShell session if debugging
+Initialize the ESP-IDF environment before using `idf.py` in PowerShell.
+Environment changes are local to the current process, so set them again in
+a new terminal when needed.
 
 ❌ **Don't copy or move build files around**
    - `build/` is auto-generated
    - Delete it for clean rebuild, don't copy it
 
-❌ **Don't delete `.vscode/settings.json`**
-   - Extension won't work
-   - Device and port detection fails
+Keep any local `.vscode/settings.json` settings you need; the folder is
+Git-ignored and does not have to exist when building from a configured terminal.
 
 ❌ **Don't modify the binary files or partition addresses**
    - They're calculated correctly
@@ -375,22 +363,9 @@ If you have strange errors, do a complete clean rebuild:
 
 ## If Everything Fails
 
-Nuclear reset procedure:
-
-```powershell
-# 1. Close VS Code completely
-
-# 2. Delete build artifacts
-Remove-Item -Recurse -Force "C:\Users\Plettscher\Data\git\ESP32_Touch\build"
-Remove-Item -Force "C:\Users\Plettscher\Data\git\ESP32_Touch\sdkconfig"
-
-# 3. Reopen VS Code
-# 4. Ctrl+Shift+P → Developer: Reload Window
-# 5. Wait 60 seconds for extension to reinitialize
-# 6. Try building again
-```
-
-If that doesn't work, reconfigure the extension:
+First check the tool environment, selected device port, and build or flash
+errors. Preserve `sdkconfig` and recovery data. If using the extension,
+reconfigure it if needed:
 
 ```
 Ctrl+Shift+P → ESP-IDF: Configure ESP-IDF Extension
@@ -405,8 +380,8 @@ Then reload VS Code and try again
 
 ## Success Indicators
 
-✓ Build succeeds → You see: `Total image size: 3,878,783 bytes`  
-✓ Flash succeeds → You see: `Hard resetting via RTS pin...`  
+- Build succeeds: the firmware image is generated with no build errors.
+- Flash succeeds: the written data is verified and the device resets.
 ✓ Monitor works → You see boot messages and app logs  
 ✓ Device runs → Firmware executes after reset  
 
@@ -423,6 +398,4 @@ Then reload VS Code and try again
 
 **Updated:** 2026-12-01  
 **Device:** ESP32-S3 (QFN56) on COM10  
-**Firmware:** 3,878,783 bytes  
-**Build Time:** ~2 minutes (first build)  
-**Flash Time:** ~24 seconds
+**Firmware:** `build/ESP32_Touch_HelloWorld.bin`

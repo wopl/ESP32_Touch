@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
+# #############################################################################
+# ##                                                                         ##
+# ## build_project.py                        (c) Wolfram Plettscher 12/2026 ##
+# ##                                                                         ##
+# #############################################################################
+
 import os
 import sys
 import subprocess
 
 # Set the project directory
-project_dir = os.path.dirname(os.path.abspath(__file__))
+project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(project_dir)
 
 print(f"Building project in: {project_dir}")

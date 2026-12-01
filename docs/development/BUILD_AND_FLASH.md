@@ -1,7 +1,8 @@
 # Build and Flash Instructions
 
-**⚠️ NEW: See DEVELOPMENT.md for detailed, up-to-date build/flash guide (last updated 2026-12-01)**  
-**⚡ QUICK: See QUICK_START.md for 30-second reference**
+See the [build guide](./BUILD_AND_FLASH_GUIDE.md) for the tested Windows
+command-line procedure and the [quick reference](./QUICK_START.md) for
+common commands.
 
 This document explains how to build and flash the ESP32_Touch project to your ESP32-S3-Touch-LCD device.
 
@@ -13,7 +14,8 @@ This document explains how to build and flash the ESP32_Touch project to your ES
 3. Device reboots with new firmware ✓
 ```
 
-**Don't use `idf.py` directly on Windows.** Use VS Code extension only.
+Alternatively, use `idf.py` in an initialized ESP-IDF environment or the
+tested CMake/esptool commands in the build guide.
 
 ## Prerequisites
 
@@ -36,13 +38,13 @@ The ESP-IDF Extension will guide you through installing ESP-IDF on first use. Fo
 
 ### 3. Hardware
 - ESP32-S3-Touch-LCD-4B connected via USB
-- Port should be detected automatically (usually COM10 on Windows)
+- Verify the detected port; COM10 was used previously on this machine
 
 ## Building the Project
 
-### Method 1: Using VS Code (ONLY RECOMMENDED METHOD)
+### Using VS Code
 
-**Don't use PowerShell or terminal commands. Use the extension.**
+The ESP-IDF extension is one option; a properly initialized terminal also works.
 
 1. **Open the project in VS Code:**
    ```bash
@@ -63,31 +65,26 @@ The ESP-IDF Extension will guide you through installing ESP-IDF on first use. Fo
 -- C compiler identification is GNU 15.2.0
 ...
 [100%] Built target ESP32_Touch_HelloWorld.elf
-Total image size: 3,878,783 bytes
+Successfully created ESP32-S3 image.
 ```
 
-### Why Other Methods Don't Work
+### Using a terminal
 
-❌ **DON'T use:** `idf.py build` in PowerShell/CMD
-   - `idf.py` won't be in PATH
-   - `IDF_PATH` environment variable gets reset
-   - Use the extension instead
-
-❌ **DON'T use:** PowerShell build scripts with manual PATH
-   - Environment changes don't survive between commands
-   - Works once, then breaks on next use
+Initialize the ESP-IDF environment in the terminal before running `idf.py build`.
+The build guide also documents the tested CMake command for an already
+configured build directory.
 
 ## Flashing the Device
 
-### Method 1: Using VS Code (ONLY RECOMMENDED METHOD)
+### Using VS Code
 
-**Don't use PowerShell or terminal commands. Use the extension.**
+An initialized terminal can also be used; see the build guide.
 
 1. **Connect the device via USB** (if not already connected)
 
 2. **Flash using Command Palette (quickest):**
    - Ctrl+Shift+P → type "ESP-IDF: Flash" → press Enter
-   - Device is auto-detected on COM10
+   - Select the actual device port if prompted
    - Flash process starts (~24 seconds)
 
 3. **Alternative: ESP-IDF Explorer button:**
@@ -102,18 +99,17 @@ Writing 'bootloader/bootloader.bin' at 0x00000000...
 Writing 'partition_table/partition-table.bin' at 0x00008000...
 Writing 'ESP32_Touch_HelloWorld.bin' at 0x00010000...
 ...
-Wrote 3878896 bytes (1547369 compressed) at 0x00010000 in 24.0 seconds
+Wrote application data at 0x00010000
 Verifying written data...
 Hash of data verified.
 Hard resetting via RTS pin...
 ```
 
-### Why Other Methods Don't Work
+### Using a terminal
 
-❌ **DON'T use:** `idf.py flash -p COM10` in PowerShell/CMD
-   - Requires manual `IDF_PATH` setup
-   - Doesn't work reliably on Windows
-   - Use the extension instead
+In an initialized ESP-IDF terminal, run `idf.py -p COM10 flash`, replacing
+`COM10` with the actual port. This writes all configured flash images.
+The build guide also documents an application-only flash.
 
 ### Finding Your Device Port
 
@@ -121,7 +117,7 @@ Hard resetting via RTS pin...
 - Open Device Manager (devmgmt.msc)
 - Look under "Ports (COM & LPT)"
 - Your device appears as "USB Serial Device (COMx)"
-- **On this machine:** COM10 (configured in `.vscode/settings.json`)
+- **Last used on this machine:** COM10; verify the current port first.
 
 **Check port in PowerShell:**
 ```powershell
@@ -182,15 +178,10 @@ This does everything in sequence:
 
 ### Build fails with "IDF_PATH not set"
 
-**Cause:** `.vscode/settings.json` missing or corrupt
+**Possible cause:** ESP-IDF extension or environment is not configured.
 
-**Fix:**
-1. Check file: `.vscode/settings.json` exists in project root
-2. Contains: `"idf.currentSetup": "C:\\esp\\v6.0\\esp-idf"`
-3. If wrong or missing:
-   - Ctrl+Shift+P → "ESP-IDF: Configure ESP-IDF Extension"
-   - Follow the wizard
-   - Reload VS Code
+**Fix:** Initialize the ESP-IDF environment in the terminal or configure the
+ESP-IDF extension using `ESP-IDF: Configure ESP-IDF Extension`.
 
 ### Flash fails: "Device not found" or "Connection timeout"
 
@@ -224,8 +215,8 @@ This does everything in sequence:
 **Cause:** Flash didn't complete properly
 
 **Fix:**
-1. Full clean rebuild as above
-2. Or: Ctrl+Shift+P → "ESP-IDF: Erase Flash" → then Flash
+1. Check the build and flash output, including the selected port and verification.
+2. Rebuild and flash again if necessary. Preserve device data and recovery backups.
 
 ## Project Configuration
 
@@ -233,7 +224,7 @@ This does everything in sequence:
 
 | File | Purpose | Edit? |
 |------|---------|-------|
-| `.vscode/settings.json` | ESP-IDF paths, COM port, tools | Only if paths change |
+| `.vscode/settings.json` | Optional local ESP-IDF paths and port | Only if needed |
 | `.vscode/c_cpp_properties.json` | C/C++ IntelliSense | Let extension manage |
 | `CMakeLists.txt` | Build recipe | Yes, when changing structure |
 | `main/CMakeLists.txt` | Main component | Yes, when adding files |

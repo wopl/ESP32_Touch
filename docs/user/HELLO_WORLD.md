@@ -1,12 +1,18 @@
-# ESP32 Touch LCD Hello World (ESP-IDF + C++ + FreeRTOS)
+# ESP32 Touch LCD User Guide (ESP-IDF + C++ + FreeRTOS)
 
-**Status:** Weather dashboard and clocks on the display
+**Status (1 December 2026):** The four-tile menu, weather dashboards, clocks,
+and Q24/T24 camera snapshot support are implemented. Camera switching and the
+T24 view still need visual verification on the device.
 
 ## Quick Build & Flash
 
+Run the following commands from the repository root in an ESP-IDF environment
+with its tools exported. See the [build guide](../development/BUILD_AND_FLASH_GUIDE.md)
+for the tested Windows incremental-build and application-only flash procedure.
+
 ### Prerequisites
 Ensure you have:
-- ESP-IDF installed and `IDF_PATH` environment variable set
+- ESP-IDF installed and its environment initialized
 - ESP32-S3-Touch-LCD-4B connected via USB
 
 ### Build
@@ -16,14 +22,17 @@ idf.py build
 
 ### Flash
 ```bash
-idf.py flash
+idf.py -p COM10 flash
 ```
 
 ### Monitor
 ```bash
-idf.py monitor
+idf.py -p COM10 monitor
 ```
 
+Replace `COM10` with the device's actual port. `idf.py flash` writes the
+configured bootloader, partition table, and application; the build guide also
+describes an application-only update for an already provisioned device.
 You should see serial output:
 ```
 I (XXX) HELLO_WORLD: Hello World from ESP32-S3!
@@ -70,9 +79,9 @@ configured FHEM URLs once per minute, with failed requests retried after
 15 seconds. Missing or invalid responses are displayed as `--`. The URLs can
 temporarily point to the same device; identical URLs are requested only once.
 
-The dashboard PNGs intended for the future Nextcloud collection are in
-`main/WeatherDesign/Artwork/`. The `Embedded/` subfolder contains the encoded
-versions used by the firmware, and `References/` holds the original concepts
+The dashboard PNG source images are in `main/WeatherDesign/Artwork/`.
+The firmware embeds the fallback images in `Embedded/`; its weather scenes
+are loaded from Nextcloud. `References/` holds the original concepts
 and discarded overlay. Designs #1 and #3 each have day and night scenes for
 clear, partly cloudy, overcast, fog, rain, showers, snow, hail and thunderstorms.
 The corresponding raw files in `main/WeatherDesign/Artwork/Raw/` belong in
@@ -97,10 +106,12 @@ with `pool.ntp.org` and uses the `Europe/Berlin` timezone for local time,
 including daylight-saving changes. Wi-Fi credentials must be configured in
 the ignored `main/secret.h` file.
 
-CAM fetches JPEG images from the configured Q24 or T24. Tap the image to switch
-between cameras; swipe right to return home. Set each camera's host or full image
-URL and its individual credentials in `main/secret.h`. A host alone uses the
-`ESP32Touch` image profile. Weather artwork downloads are paused while CAM is open.
+CAM repeatedly fetches JPEG snapshots from the configured Q24 or T24. Tap the
+image to switch between cameras; swipe right to return home. Set each camera's
+host or full image URL and its individual credentials in `main/secret.h`.
+A host alone uses the `ESP32Touch` image profile. HTTP Basic authentication
+over HTTP is unencrypted; use HTTPS where supported. Weather artwork downloads
+are paused while CAM is open.
 
 The project uses
 the Waveshare board-support component and LVGL; their pinned dependencies are
@@ -132,7 +143,7 @@ disables the corresponding room and displays `--`.
 │   │   └── References/  - Other clock design references
 │   ├── Display.cpp/.hpp - Waveshare BSP and LVGL locking
 │   ├── MessageScreen.cpp/.hpp - Reusable text screen
-│   ├── ScreenManager.cpp/.hpp - Two-screen swipe navigation
+│   ├── ScreenManager.cpp/.hpp - Home menu and screen navigation
 │   ├── TimeService.cpp/.hpp - SNTP synchronization and Berlin time
 │   ├── WeatherDesign/   - Weather data, dashboard layouts and artwork
 │   ├── WifiManager.cpp/.hpp - Wi-Fi station connection
@@ -140,12 +151,19 @@ disables the corresponding room and displays `--`.
 │   ├── secret_dummy.h - Tracked credential template
 │   ├── secret.h - Local credentials (Git-ignored)
 │   └── main.cpp         - ESP-IDF entry point
+├── docs/                - User and development documentation
+├── scripts/             - Build and flash helpers
+├── tests/               - Host-side tests
 ├── sdkconfig            - ESP-IDF configuration
 └── sdkconfig.defaults   - Board defaults for clean configurations
 ```
 
 ## Next Steps
 
-Next steps:
-1. Configure separate indoor temperature sources when available
-2. Progress to MOBOTIX features
+- Visually verify both camera views and switching on the device, as well as
+  weather artwork downloads and switching between weather designs.
+- Configure separate indoor temperature sources when available.
+- Investigate and implement doorbell detection, SIP calling, two-way audio,
+  and door opening for the T24. These are not yet implemented.
+- Determine requirements for automatic night mode and wake-up behavior;
+  the current bedside clock provides manual brightness adjustment only.

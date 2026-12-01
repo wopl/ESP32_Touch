@@ -1,3 +1,9 @@
+// #############################################################################
+// ##                                                                         ##
+// ## BedsideBrightnessGesture.hpp             (c) Wolfram Plettscher 12/2026 ##
+// ##                                                                         ##
+// #############################################################################
+
 #pragma once
 
 class BedsideBrightnessGesture final {

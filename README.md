@@ -1,0 +1,40 @@
+# ESP32 Touch
+
+ESP32-S3 touch display firmware with weather, clocks, and MOBOTIX camera views.
+
+## Current progress
+
+- Four-tile home menu: Weather, Clock, Night, and CAM.
+- Weather: two dashboard designs, DWD observations, FHEM room temperatures,
+  and raw RGB565 artwork downloaded from Nextcloud.
+- Clocks: railroad and aviator designs, plus a bedside clock with adjustable
+  backlight. Time is synchronized using NTP.
+- CAM: JPEG snapshot fetching for Q24 and T24, with tap-to-switch.
+- The firmware builds and has been flashed to the device. Both configured
+  camera endpoints returned JPEGs in a host-side check; the T24 image and
+  camera switching on the display have not been independently verified.
+
+Doorbell detection, SIP calls, two-way audio, door opening, and an automatic
+night mode remain goals, not implemented features.
+
+## Documentation
+
+- [User guide](docs/user/HELLO_WORLD.md)
+- [Build and flash guide](docs/development/BUILD_AND_FLASH_GUIDE.md)
+- [Quick build reference](docs/development/QUICK_START.md)
+- [Developer notes](docs/development/DEVELOPMENT.md)
+- [Original project requirements](docs/requirements/mobotix_t24_waveshare_requirements.md)
+
+## Project layout
+
+- `main/`: firmware source and runtime artwork
+- `scripts/`: build and flash helpers
+- `tests/`: host-side tests
+- `docs/`: user, development, and requirements documentation
+- `backups/` and `device-backup/`: retained recovery material
+- `vendor/`: vendor reference material and examples
+- `build/` and `managed_components/`: generated local files, ignored by Git
+
+ESP-IDF configuration and the top-level CMake file remain in the project root.
+Copy `main/secret_dummy.h` to `main/secret.h` and configure it locally;
+`main/secret.h` is ignored by Git.

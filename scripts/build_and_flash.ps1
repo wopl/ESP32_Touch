@@ -1,4 +1,10 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
+# #############################################################################
+# ##                                                                         ##
+# ## build_and_flash.ps1                     (c) Wolfram Plettscher 12/2026 ##
+# ##                                                                         ##
+# #############################################################################
+
 # build_and_flash.ps1 - Build und Flash das ESP32 Projekt
 
 param(
@@ -32,18 +38,22 @@ $env:PATH = "$t\python_env\idf6.0_py3.14_env\Scripts;$t\tools\ninja\1.12.1;$t\to
 Write-Success "✓ Environment OK"
 
 # 2. Bauen (wenn nicht OnlyFlash)
+$ProjectDir = Split-Path -Parent $PSScriptRoot
+$BuildDir = Join-Path $ProjectDir "build"
+$BinFile = Join-Path $BuildDir "ESP32_Touch_HelloWorld.bin"
+
 if (!$OnlyFlash) {
     Write-Info "`n=== Building (CMake) ==="
     
     # Build-Verzeichnis prüfen
-    if (!(Test-Path "build")) {
+    if (!(Test-Path $BuildDir)) {
         Write-Info "build/ Verzeichnis nicht vorhanden, erstelle es..."
-        mkdir build | Out-Null
+        New-Item -ItemType Directory -Path $BuildDir | Out-Null
     }
     
     # CMake build
     $cmakeBin = "$t\tools\cmake\4.0.3\bin\cmake.exe"
-    & $cmakeBin --build build --parallel 6
+    & $cmakeBin --build $BuildDir --parallel 6
     
     if ($LASTEXITCODE -ne 0) {
         Write-Error-Custom "CMake build fehlgeschlagen"
@@ -51,13 +61,12 @@ if (!$OnlyFlash) {
     }
     
     # Binär-Datei prüfen
-    $binFile = "build\ESP32_Touch_HelloWorld.bin"
-    if (!(Test-Path $binFile)) {
-        Write-Error-Custom "Binary nicht gefunden: $binFile"
+    if (!(Test-Path $BinFile)) {
+        Write-Error-Custom "Binary nicht gefunden: $BinFile"
         exit 1
     }
     
-    $binSize = (Get-Item $binFile).Length / 1MB
+    $binSize = (Get-Item $BinFile).Length / 1MB
     Write-Success "✓ Build erfolgreich - $([math]::Round($binSize, 2)) MB"
 }
 
@@ -78,7 +87,7 @@ if (!$OnlyBuild) {
     $pythonExe = "$t\python_env\idf6.0_py3.14_env\Scripts\python.exe"
     & $pythonExe -m esptool --chip esp32s3 --port $Port --baud 460800 write-flash `
         --flash-mode dio --flash-freq 80m --flash-size 16MB `
-        0x10000 build\ESP32_Touch_HelloWorld.bin
+        0x10000 $BinFile
     
     if ($LASTEXITCODE -ne 0) {
         Write-Error-Custom "Flash fehlgeschlagen"

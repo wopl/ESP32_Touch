@@ -1,3 +1,9 @@
+// #############################################################################
+// ##                                                                         ##
+// ## weather_scene_test.cpp                   (c) Wolfram Plettscher 12/2026 ##
+// ##                                                                         ##
+// #############################################################################
+
 #include "../main/WeatherDesign/WeatherData.hpp"
 #include "../main/WeatherDesign/WeatherScene.hpp"
 

@@ -1,7 +1,32 @@
 # MOBOTIX T24 -- WLAN-Innenstation auf Basis Waveshare ESP32-S3-Touch-LCD-4B
 
-**Projektstatus:** Anforderungssammlung / erster Planungsstand\
-**Stand:** 29.11.2026
+**Ursprünglicher Planungsstand:** 29.11.2026\
+**Fortschritt aktualisiert:** 01.12.2026
+
+## Aktueller Projektstand
+
+- Die ESP32-Firmware nutzt WLAN, das Waveshare-Display und LVGL. Das
+  Home-Menü bietet Wetter, Uhr, Night und CAM; eine Wischgeste nach rechts
+  führt zurück zum Menü.
+- Wetterdaten kommen von der DWD-Station Köln/Bonn; Raumtemperaturen können
+  über FHEM abgerufen werden. Zwei Wetterdesigns laden RGB565-Rohbilder
+  aus Nextcloud und verwenden lokale Fallback-Bilder.
+- Zeit und Datum werden per NTP mit der Zeitzone Europe/Berlin angezeigt.
+  Es gibt Railroad- und Aviator-Uhren sowie eine Nachttischuhr mit manuell
+  einstellbarer Helligkeit.
+- CAM ruft JPEG-Einzelbilder der Q24 oder T24 ab; per Tippen wird die Kamera
+  gewechselt. Beide konfigurierten Kamera-Endpunkte lieferten bei einem
+  Host-Test JPEG-Bilder. Die T24-Anzeige und der Kamerawechsel auf dem Gerät
+  sind noch nicht unabhängig visuell bestätigt.
+- Klingelerkennung, SIP-Gespräche, bidirektionales Audio, Türöffner sowie
+  automatischer Nachtmodus und Aufwecken bei Klingeln sind nicht implementiert.
+- Die Firmware wurde gebaut und auf das Gerät geflasht. Die wiederhergestellte
+  Wetter-BIN-Ladefunktion und der Wechsel beider Wetterdesigns benötigen
+  noch eine visuelle Prüfung auf dem Gerät.
+
+Die folgenden Abschnitte halten die ursprünglichen Ziele und Planungen fest.
+Sie beschreiben nicht durchgehend den aktuellen Implementierungsstand. Eine
+aktuelle Bedienbeschreibung steht im [Benutzerhandbuch](../user/HELLO_WORLD.md).
 
 ## 1. Projektziel
 

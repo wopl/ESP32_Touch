@@ -1,8 +1,14 @@
 @echo off
+REM #############################################################################
+REM ##                                                                         ##
+REM ## build_and_flash.bat                     (c) Wolfram Plettscher 12/2026 ##
+REM ##                                                                         ##
+REM #############################################################################
+
 REM ESP32 Project Build & Flash Script
 REM This script builds and flashes the ESP32_Touch project
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo.
 echo ============================================================

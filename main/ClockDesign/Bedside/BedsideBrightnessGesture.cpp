@@ -1,3 +1,9 @@
+// #############################################################################
+// ##                                                                         ##
+// ## BedsideBrightnessGesture.cpp             (c) Wolfram Plettscher 12/2026 ##
+// ##                                                                         ##
+// #############################################################################
+
 #include "BedsideBrightnessGesture.hpp"
 
 #include <algorithm>
