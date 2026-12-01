@@ -6,6 +6,7 @@ idf_component_register(
         "ClockDesign/Bedside/BedsideClockDesign.cpp"
         "ClockDesign/Locomotive/LocomotiveClockDesignV2.cpp"
         "Display.cpp"
+        "HomeScreen.cpp"
         "MessageScreen.cpp"
         "ScreenManager.cpp"
         "TimeService.cpp"
@@ -35,6 +36,7 @@ idf_component_register(
         "ClockDesign/Bedside/bedside_clock_day_minute_hand_argb8888.bin"
         "ClockDesign/Bedside/bedside_clock_day_pivot_argb8888.bin"
         "ClockDesign/Locomotive/locomotive_clock_v2_background_i8.bin"
+        "home_glass_background_rgb565.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_1_fallback_i8.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_3_fallback_i8.bin"
 )
