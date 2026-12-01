@@ -30,8 +30,9 @@ I (XXX) HELLO_WORLD: Hello World from ESP32-S3!
 I (XXX) HELLO_WORLD: Running on FreeRTOS with C++
 ```
 
-The first page shows a weather dashboard. Tap it to switch between the two
-designs. The outdoor measurements come from the DWD Köln/Bonn station near
+The home menu opens Weather, Clock, Night, or the CAM placeholder. In Weather,
+tap the dashboard to switch between its two designs. The outdoor measurements
+come from the DWD Köln/Bonn station near
 Lohmar, not from a station in Lohmar itself. Observations are normally hourly;
 the device checks for updates every five minutes and retries failures after
 15 seconds. The displayed DWD time is the observation time. Observations over
@@ -75,20 +76,19 @@ Place them in the root of the Nextcloud share. Files are named
 `weather_background_<design>_<condition>_<day|night>.png`, except that
 design #1's daytime overcast scene is `weather_background_1_overcast.png`.
 
-Swipe left to show the locomotive-inspired clock, with a central dial, brass hands, seconds and
-24-hour sub-dials, and a date/status plaque. Tap the clock to cycle between
-the locomotive, aviator, and bedside designs; the aviator's red hand indicates UTC on
+Clock opens the locomotive-inspired railroad clock, with a central dial, brass hands,
+seconds and 24-hour sub-dials, and a date/status plaque. Tap the clock to switch
+between the railroad and aviator designs; the aviator's red hand indicates UTC on
 its 24-hour scale, with 6 omitted where the date window overlaps it. The aviator
 background and rotating hand artwork are derived from the selected reference.
 The original aviator background is retained alongside the warmer display version.
-On the bedside clock, drag up or down to continuously adjust the backlight
+Night opens the bedside clock. Drag up or down to continuously adjust the backlight
 between 1% and 100%. A 200-pixel drag covers the full range. The face and
 hands brighten from dark night tones to red dial details and white hands as the
 backlight is raised. The plaque shows the full German weekday above the date.
 Its last setting is retained while the device is running; leaving the bedside
 clock restores the previous brightness.
-Swipe right to return to the weather screen, and swipe left to return to the
-selected clock. The clock synchronizes the ESP-IDF system time
+Swipe right from any area to return to the home menu. The clock synchronizes the ESP-IDF system time
 with `pool.ntp.org` and uses the `Europe/Berlin` timezone for local time,
 including daylight-saving changes. Wi-Fi credentials must be configured in
 the ignored `main/secret.h` file.

@@ -17,6 +17,7 @@
 #include "ClockDesign/ClockDesign.hpp"
 #include "ClockDesign/Locomotive/LocomotiveClockDesignV2.hpp"
 #include "HomeScreen.hpp"
+#include "MessageScreen.hpp"
 #include "WeatherDesign/WeatherScreen.hpp"
 
 class Display;
@@ -45,10 +46,13 @@ private:
     static constexpr std::size_t WEATHER_SCREEN = 1;
     static constexpr std::size_t FIRST_CLOCK = 2;
     static constexpr std::size_t CLOCK_DESIGN_COUNT = 3;
-    static constexpr std::size_t SCREEN_COUNT = 1 + 1 + CLOCK_DESIGN_COUNT;
-    static constexpr std::size_t BEDSIDE_SCREEN = 4;
+    static constexpr std::size_t REGULAR_CLOCK_COUNT = 2;
+    static constexpr std::size_t BEDSIDE_SCREEN = FIRST_CLOCK + REGULAR_CLOCK_COUNT;
+    static constexpr std::size_t CAM_SCREEN = FIRST_CLOCK + CLOCK_DESIGN_COUNT;
+    static constexpr std::size_t SCREEN_COUNT = CAM_SCREEN + 1;
 
     HomeScreen homeScreen_;
+    MessageScreen messageScreen_;
     WeatherScreen weatherScreen_;
     LocomotiveClockDesignV2 locomotiveClockV2_;
     AviatorClockDesign aviatorClock_;

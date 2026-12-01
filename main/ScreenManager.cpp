@@ -78,13 +78,23 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork)
         }
     }
 
+    screens_[CAM_SCREEN] = lv_obj_create(nullptr);
+    if (screens_[CAM_SCREEN] == nullptr) {
+        return ESP_ERR_NO_MEM;
+    }
+    error = messageScreen_.create(screens_[CAM_SCREEN], "CAM\nNoch nicht implementiert");
+    if (error != ESP_OK) {
+        return error;
+    }
+
     // Set up event handlers for all screens
     for (lv_obj_t* screen : screens_) {
         prepareInput(screen);
         if (lv_obj_add_event_cb(screen, gestureEventHandler, LV_EVENT_GESTURE, this) == nullptr) {
             return ESP_ERR_NO_MEM;
         }
-        if (lv_obj_add_event_cb(screen, tapEventHandler, LV_EVENT_CLICKED, this) == nullptr) {
+        if (screen != screens_[HOME_SCREEN] &&
+            lv_obj_add_event_cb(screen, tapEventHandler, LV_EVENT_CLICKED, this) == nullptr) {
             return ESP_ERR_NO_MEM;
         }
     }
@@ -118,8 +128,8 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
         return lock.status();
     }
 
-    if (activeScreen_ == HOME_SCREEN) {
-        return ESP_OK;  // Home screen doesn't need updating
+    if (activeScreen_ == HOME_SCREEN || activeScreen_ == CAM_SCREEN) {
+        return ESP_OK;
     }
 
     if (activeScreen_ == WEATHER_SCREEN) {
@@ -165,7 +175,12 @@ void ScreenManager::tapEventHandler(lv_event_t* event)
         return;
     }
 
-    const std::size_t nextClock = (manager->selectedClock_ + 1) % CLOCK_DESIGN_COUNT;
+    if (manager->activeScreen_ < FIRST_CLOCK ||
+        manager->activeScreen_ >= FIRST_CLOCK + REGULAR_CLOCK_COUNT) {
+        return;
+    }
+
+    const std::size_t nextClock = (manager->selectedClock_ + 1) % REGULAR_CLOCK_COUNT;
     const esp_err_t error = manager->showScreen(nextClock + FIRST_CLOCK);
     if (error != ESP_OK) {
         ESP_LOGE(TAG, "Could not switch clock: %s", esp_err_to_name(error));
@@ -178,8 +193,13 @@ void ScreenManager::tapEventHandler(lv_event_t* event)
 void ScreenManager::homeScreenTapEventHandler(lv_event_t* event)
 {
     auto* manager = static_cast<ScreenManager*>(lv_event_get_user_data(event));
-    if (manager == nullptr) {
-        ESP_LOGE(TAG, "Home screen tap event is missing its screen manager");
+    lv_indev_t* inputDevice = lv_indev_active();
+    if (manager == nullptr || inputDevice == nullptr) {
+        ESP_LOGE(TAG, "Home screen tap event is missing its screen manager or input device");
+        return;
+    }
+    if (manager->activeScreen_ != HOME_SCREEN ||
+        lv_indev_get_gesture_dir(inputDevice) != LV_DIR_NONE) {
         return;
     }
     
@@ -198,18 +218,12 @@ void ScreenManager::handleHomeScreenTap(const lv_obj_t* object)
         return;
     }
     
-    // Map tiles to screens:
-    // Tile 0 (top-left): Weather
-    // Tile 1 (top-mid): Clock 1 (Locomotive)
-    // Tile 2 (top-right): Clock 2 (Aviator)
-    // Tile 3 (bottom-left): Clock 3 (Bedside)
-    
     std::size_t targetScreen;
     switch (area) {
         case 0: targetScreen = WEATHER_SCREEN; break;
-        case 1: targetScreen = FIRST_CLOCK + 0; break;
-        case 2: targetScreen = FIRST_CLOCK + 1; break;
-        case 3: targetScreen = FIRST_CLOCK + 2; break;
+        case 1: targetScreen = FIRST_CLOCK + selectedClock_; break;
+        case 2: targetScreen = BEDSIDE_SCREEN; break;
+        case 3: targetScreen = CAM_SCREEN; break;
         default: return;
     }
     
@@ -218,10 +232,6 @@ void ScreenManager::handleHomeScreenTap(const lv_obj_t* object)
         ESP_LOGE(TAG, "Could not switch to screen %u: %s",
                  static_cast<unsigned>(targetScreen), esp_err_to_name(error));
         return;
-    }
-    
-    if (targetScreen >= FIRST_CLOCK) {
-        selectedClock_ = targetScreen - FIRST_CLOCK;
     }
     
     ESP_LOGI(TAG, "Home screen tile %d → screen %u", area, static_cast<unsigned>(targetScreen));
@@ -267,39 +277,16 @@ void ScreenManager::bedsideTouchEventHandler(lv_event_t* event)
 
 void ScreenManager::handleGesture(lv_dir_t direction)
 {
-    std::size_t nextScreen = activeScreen_;
-    
-    // From home screen: Swipe left → Weather
-    if (direction == LV_DIR_LEFT && activeScreen_ == HOME_SCREEN) {
-        nextScreen = WEATHER_SCREEN;
-    }
-    // From weather screen: Swipe right → Home, Swipe left → first clock
-    else if (activeScreen_ == WEATHER_SCREEN) {
-        if (direction == LV_DIR_RIGHT) {
-            nextScreen = HOME_SCREEN;
-        } else if (direction == LV_DIR_LEFT) {
-            nextScreen = FIRST_CLOCK + selectedClock_;
-        } else {
-            return;
-        }
-    }
-    // From clock screen: Swipe right → Weather or Home
-    else if (activeScreen_ >= FIRST_CLOCK && activeScreen_ < FIRST_CLOCK + CLOCK_DESIGN_COUNT) {
-        if (direction == LV_DIR_RIGHT) {
-            nextScreen = WEATHER_SCREEN;
-        } else {
-            return;
-        }
-    } else {
+    if (direction != LV_DIR_RIGHT || activeScreen_ == HOME_SCREEN) {
         return;
     }
 
-    const esp_err_t error = showScreen(nextScreen);
+    const esp_err_t error = showScreen(HOME_SCREEN);
     if (error != ESP_OK) {
         ESP_LOGE(TAG, "Could not switch screen: %s", esp_err_to_name(error));
         return;
     }
-    ESP_LOGI(TAG, "Switching to screen %u", static_cast<unsigned>(nextScreen));
+    ESP_LOGI(TAG, "Returning to home screen");
 }
 
 esp_err_t ScreenManager::showScreen(std::size_t screenIndex)
