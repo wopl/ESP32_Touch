@@ -92,6 +92,15 @@ int main()
     assert(weatherSceneKey(2, WeatherCondition::clear, true) == -1);
     assert(weatherSceneKey(0, WeatherCondition::unavailable, true) == -1);
 
+    constexpr int64_t start = 1000000;
+    constexpr int64_t twoMinutes = 120LL * 1000000;
+    assert(keepWeatherArtwork(18, 1, 20, 1, start, start + twoMinutes - 1));
+    assert(!keepWeatherArtwork(18, 1, 20, 1, start, start + twoMinutes));
+    assert(keepWeatherArtwork(18, 1, 18, 1, start, start + twoMinutes));
+    assert(!keepWeatherArtwork(-1, 1, 20, 1, start, start));
+    assert(!keepWeatherArtwork(18, 1, -1, 1, start, start));
+    assert(!keepWeatherArtwork(18, 1, 0, 0, start, start));
+
     // Cologne reference, 21 June 2026: 03:17 and 19:50 UTC (CEST minus two hours).
     assert(!daylightAt(171, 3, 5));
     assert(daylightAt(171, 3, 30));

@@ -61,6 +61,12 @@ void IndoorService::run()
             esp_err_t errors[IndoorData::ROOM_COUNT] = {};
             bool failed = false;
             for (std::size_t i = 0; i < IndoorData::ROOM_COUNT; ++i) {
+                if (URLS[i][0] == '\0') {
+                    portENTER_CRITICAL(&lock_);
+                    data_.rooms[i] = {};
+                    portEXIT_CRITICAL(&lock_);
+                    continue;
+                }
                 std::size_t previous = 0;
                 while (previous < i && std::strcmp(URLS[previous], URLS[i]) != 0) {
                     ++previous;

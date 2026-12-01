@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <ctime>
 
 #include "WeatherData.hpp"
@@ -22,3 +23,5 @@ WeatherCondition weatherCondition(const WeatherData& weather);
 bool isDaylight(const std::tm& utc);
 int weatherSceneKey(unsigned design, WeatherCondition condition, bool daylight);
 bool weatherSceneFilename(int scene, char* buffer, std::size_t size);
+bool keepWeatherArtwork(int displayedScene, unsigned displayedDesign, int requestedScene,
+                        unsigned requestedDesign, int64_t requestedAt, int64_t now);

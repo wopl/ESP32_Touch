@@ -7,6 +7,8 @@
 #include <initializer_list>
 
 #include "WeatherArtwork.hpp"
+#include "esp_timer.h"
+#include "src/misc/cache/instance/lv_image_cache.h"
 
 extern "C" const uint8_t _binary_weather_background_1_fallback_i8_bin_start[];
 extern "C" const uint8_t _binary_weather_background_3_fallback_i8_bin_start[];
@@ -150,22 +152,33 @@ void WeatherScreen::applyLayout()
 void WeatherScreen::applyBackground()
 {
     const int scene = weatherSceneKey(design_, condition_, daylight_);
+    const int64_t now = esp_timer_get_time();
     if (scene != requestedScene_) {
-        lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design_]);
-        std::free(artworkPixels_);
-        artworkPixels_ = nullptr;
         requestedScene_ = scene;
+        requestedAt_ = now;
         artwork_->request(scene);
     }
-    if (scene < 0) {
+    uint8_t* pixels = scene >= 0 ? artwork_->take(scene) : nullptr;
+    if (pixels != nullptr) {
+        if (artworkPixels_ != nullptr) {
+            lv_image_cache_drop(&artworkDescriptor_);
+            std::free(artworkPixels_);
+        }
+        artworkPixels_ = pixels;
+        displayedScene_ = scene;
+        artworkDesign_ = design_;
+        artworkDescriptor_ = backgroundDescriptor(artworkPixels_);
+        lv_image_set_src(background_, &artworkDescriptor_);
+    } else if (!keepWeatherArtwork(displayedScene_, artworkDesign_, scene, design_,
+                                   requestedAt_, now)) {
         if (lv_image_get_src(background_) != &FALLBACK_BACKGROUNDS[design_]) {
             lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design_]);
         }
-    } else if (artworkPixels_ == nullptr) {
-        artworkPixels_ = artwork_->take(scene);
         if (artworkPixels_ != nullptr) {
-            artworkDescriptor_ = backgroundDescriptor(artworkPixels_);
-            lv_image_set_src(background_, &artworkDescriptor_);
+            lv_image_cache_drop(&artworkDescriptor_);
+            std::free(artworkPixels_);
+            artworkPixels_ = nullptr;
+            displayedScene_ = -1;
         }
     }
 }

@@ -53,9 +53,12 @@ estimate, not a precipitation observation. Invalid or stale observations
 use the neutral fallback. Day and night are determined from approximate solar
 elevation at Lohmar, not fixed hours.
 
-Scenes are downloaded from the configured public Nextcloud share. While a
-scene is downloading or unavailable, the locally stored plain blue sky keeps
-the dashboard and the landscape in design #3. Failed downloads are retried
+Scenes are downloaded from the configured public Nextcloud share. When the
+weather scene changes, the previous scene remains visible for up to two minutes
+while the replacement downloads; a ready replacement is displayed immediately.
+After two minutes, or if no scene is available initially, a locally stored
+plain blue sky keeps the dashboard and the landscape in design #3. Missing or
+stale observations use the fallback immediately. Failed downloads are retried
 after 15 seconds.
 The outdoor measurement accents are blue below 13°C, green from 13°C through
 24°C, and orange above 24°C. Indoor temperatures are fetched from the three
@@ -102,7 +105,8 @@ Set `FHEM_SLEEP_URL`, `FHEM_OFFICE_URL`, and `FHEM_LIVING_URL` to the FHEM
 HTTP(S) URLs for the three rooms. Each endpoint must return a `jsonlist2` JSON
 response containing exactly one device and one temperature reading with a
 numeric `Value`. Include any required FHEM CSRF token in the URL. HTTP does not
-encrypt the URL or the response. Redirects are not followed.
+encrypt the URL or the response. Redirects are not followed. An empty URL
+disables the corresponding room and displays `--`.
 
 ## Project Structure
 

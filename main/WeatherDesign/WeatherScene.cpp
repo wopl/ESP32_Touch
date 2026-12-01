@@ -9,6 +9,7 @@ constexpr double LATITUDE = 50.84 * PI / 180.0;
 constexpr double LONGITUDE = 7.21;
 constexpr int CONDITIONS = 9;
 constexpr int DESIGNS = 2;
+constexpr int64_t ARTWORK_GRACE_PERIOD_US = 120LL * 1000000;
 constexpr const char* NAMES[] = {
     "clear", "partly_cloudy", "overcast", "fog",
     "rain", "showers", "snow", "thunderstorm", "hail",
@@ -88,4 +89,11 @@ bool weatherSceneFilename(int scene, char* buffer, std::size_t size)
                        : std::snprintf(buffer, size, "weather_background_%d_%s_%s.png", design,
                                        NAMES[condition], daylight ? "day" : "night");
     return length >= 0 && static_cast<std::size_t>(length) < size;
+}
+
+bool keepWeatherArtwork(int displayedScene, unsigned displayedDesign, int requestedScene,
+                        unsigned requestedDesign, int64_t requestedAt, int64_t now)
+{
+    return displayedScene >= 0 && requestedScene >= 0 && displayedDesign == requestedDesign &&
+           (displayedScene == requestedScene || now - requestedAt < ARTWORK_GRACE_PERIOD_US);
 }
