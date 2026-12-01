@@ -37,10 +37,9 @@ private:
     WeatherCondition condition_ = WeatherCondition::unavailable;
     bool daylight_ = false;
     WeatherArtwork* artwork_ = nullptr;
-    int requestedScene_ = -1;
-    int displayedScene_ = -1;
-    unsigned artworkDesign_ = 0;
-    int64_t requestedAt_ = 0;
-    uint8_t* artworkPixels_ = nullptr;
-    lv_image_dsc_t artworkDescriptor_ = {};
+    int requestedScene_[WEATHER_DESIGN_COUNT] = {-1, -1};
+    int displayedScene_[WEATHER_DESIGN_COUNT] = {-1, -1};
+    int64_t requestedAt_[WEATHER_DESIGN_COUNT] = {};
+    uint8_t* artworkPixels_[WEATHER_DESIGN_COUNT] = {};
+    lv_image_dsc_t artworkDescriptor_[WEATHER_DESIGN_COUNT] = {};
 };

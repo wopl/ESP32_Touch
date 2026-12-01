@@ -54,9 +54,12 @@ estimate, not a precipitation observation. Invalid or stale observations
 use the neutral fallback. Day and night are determined from approximate solar
 elevation at Lohmar, not fixed hours.
 
-Scenes are downloaded from the configured public Nextcloud share. When the
-weather scene changes, the previous scene remains visible for up to two minutes
-while the replacement downloads; a ready replacement is displayed immediately.
+Both weather designs are preloaded from the `Raw` folder in the configured
+Nextcloud share, including while other screens are open except CAM. Each scene is a
+480×480 little-endian RGB565 `.bin` file (460,800 bytes), loaded directly into
+its image buffer without PNG decoding. When the weather scene changes, the
+previous scene remains visible for up to two minutes while the replacement
+downloads; a ready replacement is displayed immediately.
 After two minutes, or if no scene is available initially, a locally stored
 plain blue sky keeps the dashboard and the landscape in design #3. Missing or
 stale observations use the fallback immediately. Failed downloads are retried
@@ -72,9 +75,10 @@ The dashboard PNGs intended for the future Nextcloud collection are in
 versions used by the firmware, and `References/` holds the original concepts
 and discarded overlay. Designs #1 and #3 each have day and night scenes for
 clear, partly cloudy, overcast, fog, rain, showers, snow, hail and thunderstorms.
-Place them in the root of the Nextcloud share. Files are named
-`weather_background_<design>_<condition>_<day|night>.png`, except that
-design #1's daytime overcast scene is `weather_background_1_overcast.png`.
+The corresponding raw files in `main/WeatherDesign/Artwork/Raw/` belong in
+the share's `Raw` folder. Files are named
+`weather_background_<design>_<condition>_<day|night>.bin`, except that
+design #1's daytime overcast scene is `weather_background_1_overcast.bin`.
 
 Clock opens the locomotive-inspired railroad clock, with a central dial, brass hands,
 seconds and 24-hour sub-dials, and a date/status plaque. Tap the clock to switch

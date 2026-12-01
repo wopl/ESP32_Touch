@@ -6,6 +6,8 @@
 
 #include "WeatherData.hpp"
 
+constexpr unsigned WEATHER_DESIGN_COUNT = 2;
+
 enum class WeatherCondition {
     unavailable = -1,
     clear,

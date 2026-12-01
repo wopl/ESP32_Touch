@@ -16,14 +16,10 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/task.h"
-#include "lvgl.h"
-#define LODEPNG_NO_COMPILE_CPP
-#include "src/libs/lodepng/lodepng.h"
 
 namespace {
 constexpr char TAG[] = "WEATHER_ART";
-constexpr std::size_t MAX_PNG_SIZE = 512 * 1024;
-constexpr std::size_t SCREEN_SIZE = 480;
+constexpr std::size_t IMAGE_BYTES = 480 * 480 * 2;
 constexpr int64_t RETRY_INTERVAL_US = 15LL * 1000000;
 constexpr std::time_t MINIMUM_VALID_TIME = 1704067200;
 struct ResponseHeaders {
@@ -44,14 +40,6 @@ esp_err_t onHttpEvent(esp_http_client_event_t* event)
     return ESP_OK;
 }
 
-bool validPngHeader(const uint8_t* data, std::size_t size)
-{
-    static constexpr uint8_t signature[] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
-    static constexpr uint8_t dimensions[] = {0, 0, 1, 0xe0, 0, 0, 1, 0xe0};
-    return size >= 24 && std::memcmp(data, signature, sizeof(signature)) == 0 &&
-           std::memcmp(data + 12, "IHDR", 4) == 0 &&
-           std::memcmp(data + 16, dimensions, sizeof(dimensions)) == 0;
-}
 }
 
 esp_err_t WeatherArtwork::initialize(const WifiManager& wifi)
@@ -67,15 +55,20 @@ esp_err_t WeatherArtwork::initialize(const WifiManager& wifi)
     return ESP_OK;
 }
 
-void WeatherArtwork::request(int scene)
+void WeatherArtwork::request(unsigned design, int scene)
 {
+    if (design >= WEATHER_DESIGN_COUNT) {
+        ESP_LOGE(TAG, "Invalid weather design %u", design);
+        return;
+    }
     uint8_t* discarded = nullptr;
     portENTER_CRITICAL(&lock_);
-    if (scene != requested_) {
-        requested_ = scene;
-        discarded = readyPixels_;
-        readyPixels_ = nullptr;
-        readyScene_ = -1;
+    if (scene != requested_[design]) {
+        requested_[design] = scene;
+        ++generation_[design];
+        discarded = readyPixels_[design];
+        readyPixels_[design] = nullptr;
+        readyScene_[design] = -1;
     }
     portEXIT_CRITICAL(&lock_);
     std::free(discarded);
@@ -96,14 +89,18 @@ bool WeatherArtwork::pausedAndIdle()
     return idle;
 }
 
-uint8_t* WeatherArtwork::take(int scene)
+uint8_t* WeatherArtwork::take(unsigned design, int scene)
 {
+    if (design >= WEATHER_DESIGN_COUNT) {
+        ESP_LOGE(TAG, "Invalid weather design %u", design);
+        return nullptr;
+    }
     uint8_t* pixels = nullptr;
     portENTER_CRITICAL(&lock_);
-    if (scene == requested_ && scene == readyScene_) {
-        pixels = readyPixels_;
-        readyPixels_ = nullptr;
-        readyScene_ = -1;
+    if (scene == requested_[design] && scene == readyScene_[design]) {
+        pixels = readyPixels_[design];
+        readyPixels_[design] = nullptr;
+        readyScene_[design] = -1;
     }
     portEXIT_CRITICAL(&lock_);
     return pixels;
@@ -116,56 +113,53 @@ void WeatherArtwork::taskEntry(void* context)
 
 void WeatherArtwork::run()
 {
-    int lastScene = -1;
-    int64_t nextFetch = 0;
+    uint32_t lastGeneration[WEATHER_DESIGN_COUNT] = {};
+    int64_t nextFetch[WEATHER_DESIGN_COUNT] = {};
     for (;;) {
-        portENTER_CRITICAL(&lock_);
-        const int scene = requested_;
-        portEXIT_CRITICAL(&lock_);
-        if (scene != lastScene) {
-            lastScene = scene;
-            nextFetch = 0;
-        }
         const bool connected = wifi_->isConnected();
-        if (!connected && nextFetch != INT64_MAX) {
-            nextFetch = 0;
-        }
-        const int64_t now = esp_timer_get_time();
-        if (scene >= 0 && connected &&
-            std::time(nullptr) >= MINIMUM_VALID_TIME && now >= nextFetch) {
+        for (unsigned design = 0; design < WEATHER_DESIGN_COUNT; ++design) {
+            const bool validTime = std::time(nullptr) >= MINIMUM_VALID_TIME;
+            const int64_t now = esp_timer_get_time();
             portENTER_CRITICAL(&lock_);
-            const bool startDownload = !paused_ && scene == requested_;
+            const int scene = requested_[design];
+            const uint32_t generation = generation_[design];
+            if (generation != lastGeneration[design]) {
+                lastGeneration[design] = generation;
+                nextFetch[design] = 0;
+            }
+            if (!connected && nextFetch[design] != INT64_MAX) {
+                nextFetch[design] = 0;
+            }
+            const bool startDownload = !paused_ && scene >= 0 && connected &&
+                                       validTime && now >= nextFetch[design];
             if (startDownload) {
                 downloading_ = true;
             }
             portEXIT_CRITICAL(&lock_);
             if (!startDownload) {
-                vTaskDelay(pdMS_TO_TICKS(1000));
                 continue;
             }
             uint8_t* pixels = nullptr;
             const esp_err_t error = download(scene, pixels);
             portENTER_CRITICAL(&lock_);
             downloading_ = false;
+            const bool stillRequested = generation == generation_[design];
+            if (error == ESP_OK && stillRequested) {
+                readyPixels_[design] = pixels;
+                readyScene_[design] = scene;
+            }
             portEXIT_CRITICAL(&lock_);
             if (error == ESP_OK) {
-                portENTER_CRITICAL(&lock_);
-                const bool stillRequested = scene == requested_;
-                if (stillRequested) {
-                    readyPixels_ = pixels;
-                    readyScene_ = scene;
-                }
-                portEXIT_CRITICAL(&lock_);
                 if (!stillRequested) {
                     std::free(pixels);
                 } else {
                     ESP_LOGI(TAG, "Artwork scene %d downloaded", scene);
                 }
-                nextFetch = INT64_MAX;
+                nextFetch[design] = stillRequested ? INT64_MAX : 0;
             } else {
                 ESP_LOGW(TAG, "Artwork download failed for scene %d: %s",
                          scene, esp_err_to_name(error));
-                nextFetch = esp_timer_get_time() + RETRY_INTERVAL_US;
+                nextFetch[design] = stillRequested ? esp_timer_get_time() + RETRY_INTERVAL_US : 0;
             }
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -193,15 +187,15 @@ esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
         --shareLength;
     }
     char url[1024] = {};
-    const int written = std::snprintf(url, sizeof(url), "%.*s/download?path=%%2F&files=%s",
+    const int written = std::snprintf(url, sizeof(url), "%.*s/download?path=%%2FRaw&files=%s",
                                       static_cast<int>(shareLength), share, filename);
     if (written < 0 || static_cast<std::size_t>(written) >= sizeof(url)) {
         return ESP_ERR_INVALID_SIZE;
     }
-    std::unique_ptr<uint8_t, decltype(&std::free)> png(
-        static_cast<uint8_t*>(heap_caps_malloc(MAX_PNG_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+    std::unique_ptr<uint8_t, decltype(&std::free)> raw(
+        static_cast<uint8_t*>(heap_caps_malloc(IMAGE_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
         &std::free);
-    if (!png) {
+    if (!raw) {
         return ESP_ERR_NO_MEM;
     }
 
@@ -229,9 +223,12 @@ esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
                 status = esp_http_client_get_status_code(client);
                 if (status == 200) {
                     const int64_t contentLength = esp_http_client_get_content_length(client);
-                    while (used < MAX_PNG_SIZE) {
+                    if (contentLength > 0 && contentLength != static_cast<int64_t>(IMAGE_BYTES)) {
+                        error = ESP_ERR_INVALID_SIZE;
+                    }
+                    while (error == ESP_OK && used < IMAGE_BYTES) {
                         const int count = esp_http_client_read(
-                            client, reinterpret_cast<char*>(png.get() + used), MAX_PNG_SIZE - used);
+                            client, reinterpret_cast<char*>(raw.get() + used), IMAGE_BYTES - used);
                         if (count < 0) {
                             error = ESP_FAIL;
                             break;
@@ -242,7 +239,15 @@ esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
                         used += static_cast<std::size_t>(count);
                     }
                     complete = esp_http_client_is_complete_data_received(client);
-                    if (!complete) {
+                    if (error == ESP_OK && used == IMAGE_BYTES && !complete) {
+                        char extra;
+                        const int count = esp_http_client_read(client, &extra, 1);
+                        if (count != 0) {
+                            error = ESP_ERR_INVALID_SIZE;
+                        }
+                        complete = esp_http_client_is_complete_data_received(client);
+                    }
+                    if (error == ESP_OK && (!complete || used != IMAGE_BYTES)) {
                         ESP_LOGW(TAG, "Incomplete artwork body: %u bytes (expected %lld)",
                                  static_cast<unsigned>(used), static_cast<long long>(contentLength));
                         error = ESP_ERR_INVALID_SIZE;
@@ -268,36 +273,9 @@ esp_err_t WeatherArtwork::download(int scene, uint8_t*& pixels)
         }
         std::memcpy(url, headers.location, std::strlen(headers.location) + 1);
     }
-    if (!complete || !validPngHeader(png.get(), used)) {
+    if (!complete || used != IMAGE_BYTES) {
         return ESP_ERR_INVALID_RESPONSE;
     }
-
-    unsigned width = 0;
-    unsigned height = 0;
-    lv_draw_buf_t* decoded = nullptr;
-    const unsigned decodeError = lodepng_decode32(
-        reinterpret_cast<unsigned char**>(&decoded), &width, &height, png.get(), used);
-    if (decodeError != 0 || decoded == nullptr || width != SCREEN_SIZE || height != SCREEN_SIZE) {
-        if (decoded != nullptr) {
-            lv_draw_buf_destroy(decoded);
-        }
-        ESP_LOGW(TAG, "Artwork PNG decode failed: %u", decodeError);
-        return ESP_ERR_INVALID_RESPONSE;
-    }
-    pixels = static_cast<uint8_t*>(heap_caps_malloc(
-        SCREEN_SIZE * SCREEN_SIZE * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-    if (pixels == nullptr) {
-        lv_draw_buf_destroy(decoded);
-        return ESP_ERR_NO_MEM;
-    }
-    for (std::size_t i = 0; i < SCREEN_SIZE * SCREEN_SIZE; ++i) {
-        const uint8_t* rgba = decoded->data + i * 4;
-        const uint16_t color = static_cast<uint16_t>((rgba[0] >> 3) << 11 |
-                                                     (rgba[1] >> 2) << 5 |
-                                                     (rgba[2] >> 3));
-        pixels[i * 2] = static_cast<uint8_t>(color);
-        pixels[i * 2 + 1] = static_cast<uint8_t>(color >> 8);
-    }
-    lv_draw_buf_destroy(decoded);
+    pixels = raw.release();
     return ESP_OK;
 }

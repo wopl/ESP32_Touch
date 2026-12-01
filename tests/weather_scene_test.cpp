@@ -79,14 +79,16 @@ int main()
             for (int day = 0; day < 2; ++day) {
                 const int key = weatherSceneKey(design, static_cast<WeatherCondition>(condition), day);
                 assert(weatherSceneFilename(key, filename, sizeof(filename)));
-                const std::string path = std::string("main\\WeatherDesign\\Artwork\\") + filename;
-                assert(std::ifstream(path, std::ios::binary).good());
+                const std::string path = std::string("main\\WeatherDesign\\Artwork\\Raw\\") + filename;
+                std::ifstream image(path, std::ios::binary | std::ios::ate);
+                assert(image.good());
+                assert(image.tellg() == 480 * 480 * 2);
             }
         }
     }
     assert(weatherSceneFilename(weatherSceneKey(0, WeatherCondition::overcast, true),
                                 filename, sizeof(filename)));
-    assert(std::strcmp(filename, "weather_background_1_overcast.png") == 0);
+    assert(std::strcmp(filename, "weather_background_1_overcast.bin") == 0);
     assert(!weatherSceneFilename(-1, filename, sizeof(filename)));
     assert(!weatherSceneFilename(0, filename, 2));
     assert(weatherSceneKey(2, WeatherCondition::clear, true) == -1);

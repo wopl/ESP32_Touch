@@ -151,41 +151,49 @@ void WeatherScreen::applyLayout()
 
 void WeatherScreen::applyBackground()
 {
-    const int scene = weatherSceneKey(design_, condition_, daylight_);
     const int64_t now = esp_timer_get_time();
-    if (scene != requestedScene_) {
-        requestedScene_ = scene;
-        requestedAt_ = now;
-        artwork_->request(scene);
+    for (unsigned design = 0; design < WEATHER_DESIGN_COUNT; ++design) {
+        const int scene = weatherSceneKey(design, condition_, daylight_);
+        if (scene != requestedScene_[design]) {
+            requestedScene_[design] = scene;
+            requestedAt_[design] = now;
+            artwork_->request(design, scene);
+        }
+        uint8_t* pixels = scene >= 0 ? artwork_->take(design, scene) : nullptr;
+        if (pixels != nullptr) {
+            if (artworkPixels_[design] != nullptr) {
+                if (lv_image_get_src(background_) == &artworkDescriptor_[design]) {
+                    lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design]);
+                }
+                lv_image_cache_drop(&artworkDescriptor_[design]);
+                std::free(artworkPixels_[design]);
+            }
+            artworkPixels_[design] = pixels;
+            displayedScene_[design] = scene;
+            artworkDescriptor_[design] = backgroundDescriptor(pixels);
+        } else if (artworkPixels_[design] != nullptr &&
+                   !keepWeatherArtwork(displayedScene_[design], design, scene, design,
+                                       requestedAt_[design], now)) {
+            if (lv_image_get_src(background_) == &artworkDescriptor_[design]) {
+                lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design]);
+            }
+            lv_image_cache_drop(&artworkDescriptor_[design]);
+            std::free(artworkPixels_[design]);
+            artworkPixels_[design] = nullptr;
+            displayedScene_[design] = -1;
+        }
     }
-    uint8_t* pixels = scene >= 0 ? artwork_->take(scene) : nullptr;
-    if (pixels != nullptr) {
-        if (artworkPixels_ != nullptr) {
-            lv_image_cache_drop(&artworkDescriptor_);
-            std::free(artworkPixels_);
-        }
-        artworkPixels_ = pixels;
-        displayedScene_ = scene;
-        artworkDesign_ = design_;
-        artworkDescriptor_ = backgroundDescriptor(artworkPixels_);
-        lv_image_set_src(background_, &artworkDescriptor_);
-    } else if (!keepWeatherArtwork(displayedScene_, artworkDesign_, scene, design_,
-                                   requestedAt_, now)) {
-        if (lv_image_get_src(background_) != &FALLBACK_BACKGROUNDS[design_]) {
-            lv_image_set_src(background_, &FALLBACK_BACKGROUNDS[design_]);
-        }
-        if (artworkPixels_ != nullptr) {
-            lv_image_cache_drop(&artworkDescriptor_);
-            std::free(artworkPixels_);
-            artworkPixels_ = nullptr;
-            displayedScene_ = -1;
-        }
+    const void* wanted = artworkPixels_[design_] != nullptr
+                             ? static_cast<const void*>(&artworkDescriptor_[design_])
+                             : static_cast<const void*>(&FALLBACK_BACKGROUNDS[design_]);
+    if (lv_image_get_src(background_) != wanted) {
+        lv_image_set_src(background_, wanted);
     }
 }
 
 void WeatherScreen::nextDesign()
 {
-    design_ = (design_ + 1) % 2;
+    design_ = (design_ + 1) % WEATHER_DESIGN_COUNT;
     applyLayout();
 }
 

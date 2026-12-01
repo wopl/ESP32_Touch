@@ -130,12 +130,10 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
         return lock.status();
     }
 
-    if (activeScreen_ == HOME_SCREEN || activeScreen_ == CAM_SCREEN) {
-        return ESP_OK;
-    }
-
-    if (activeScreen_ == WEATHER_SCREEN) {
-        return weatherScreen_.update(localTime, status, weather, indoor);
+    const esp_err_t weatherError = weatherScreen_.update(localTime, status, weather, indoor);
+    if (weatherError != ESP_OK || activeScreen_ == HOME_SCREEN ||
+        activeScreen_ == WEATHER_SCREEN || activeScreen_ == CAM_SCREEN) {
+        return weatherError;
     }
 
     return clockDesigns_[activeScreen_ - FIRST_CLOCK]->update(localTime, utcTime, status, date);

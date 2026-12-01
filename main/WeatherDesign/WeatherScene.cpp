@@ -8,7 +8,6 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double LATITUDE = 50.84 * PI / 180.0;
 constexpr double LONGITUDE = 7.21;
 constexpr int CONDITIONS = 9;
-constexpr int DESIGNS = 2;
 constexpr int64_t ARTWORK_GRACE_PERIOD_US = 120LL * 1000000;
 constexpr const char* NAMES[] = {
     "clear", "partly_cloudy", "overcast", "fog",
@@ -70,7 +69,7 @@ bool isDaylight(const std::tm& utc)
 int weatherSceneKey(unsigned design, WeatherCondition condition, bool daylight)
 {
     const int value = static_cast<int>(condition);
-    if (design >= DESIGNS || value < 0 || value >= CONDITIONS) {
+    if (design >= WEATHER_DESIGN_COUNT || value < 0 || value >= CONDITIONS) {
         return -1;
     }
     return static_cast<int>(design) * CONDITIONS * 2 + value * 2 + (daylight ? 0 : 1);
@@ -78,15 +77,16 @@ int weatherSceneKey(unsigned design, WeatherCondition condition, bool daylight)
 
 bool weatherSceneFilename(int scene, char* buffer, std::size_t size)
 {
-    if (scene < 0 || scene >= DESIGNS * CONDITIONS * 2 || buffer == nullptr || size == 0) {
+    if (scene < 0 || scene >= static_cast<int>(WEATHER_DESIGN_COUNT) * CONDITIONS * 2 ||
+        buffer == nullptr || size == 0) {
         return false;
     }
     const int design = scene / (CONDITIONS * 2) == 0 ? 1 : 3;
     const int condition = (scene / 2) % CONDITIONS;
     const bool daylight = scene % 2 == 0;
     const int length = design == 1 && condition == static_cast<int>(WeatherCondition::overcast) && daylight
-                       ? std::snprintf(buffer, size, "weather_background_1_overcast.png")
-                       : std::snprintf(buffer, size, "weather_background_%d_%s_%s.png", design,
+                       ? std::snprintf(buffer, size, "weather_background_1_overcast.bin")
+                       : std::snprintf(buffer, size, "weather_background_%d_%s_%s.bin", design,
                                        NAMES[condition], daylight ? "day" : "night");
     return length >= 0 && static_cast<std::size_t>(length) < size;
 }
