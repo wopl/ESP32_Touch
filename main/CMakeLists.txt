@@ -21,7 +21,7 @@ idf_component_register(
         "WeatherDesign/WeatherService.cpp"
         "WifiManager.cpp"
     INCLUDE_DIRS "."
-    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi espressif__cjson espressif__esp_jpeg mbedtls nvs_flash
+    REQUIRES esp_event esp_http_client esp_netif esp_timer esp_wifi espressif__cjson espressif__esp_jpeg freertos heap mbedtls nvs_flash
     EMBED_FILES
         "ClockDesign/Aviator/aviator_clock_background_rgb565.bin"
         "ClockDesign/Aviator/aviator_clock_pivot_argb8888.bin"
@@ -42,7 +42,6 @@ idf_component_register(
         "home_clock_hour_argb8888.bin"
         "home_clock_minute_argb8888.bin"
         "home_clock_second_argb8888.bin"
-        "home_clock_hub_argb8888.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_1_fallback_i8.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_3_fallback_i8.bin"
 )

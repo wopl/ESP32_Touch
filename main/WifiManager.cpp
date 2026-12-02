@@ -100,23 +100,33 @@ esp_err_t WifiManager::initialize()
 void WifiManager::eventHandler(void* argument, esp_event_base_t eventBase,
                                int32_t eventId, void* eventData)
 {
-    (void)eventData;
     auto* manager = static_cast<WifiManager*>(argument);
     if (manager != nullptr) {
-        manager->handleEvent(eventBase, eventId);
+        manager->handleEvent(eventBase, eventId, eventData);
     }
 }
 
-void WifiManager::handleEvent(esp_event_base_t eventBase, int32_t eventId)
+void WifiManager::handleEvent(esp_event_base_t eventBase, int32_t eventId, void* eventData)
 {
     if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_START) {
+        ESP_LOGD(TAG, "Station started; initiating AP connection");
         const esp_err_t error = esp_wifi_connect();
         if (error != ESP_OK) {
             logConnectionError(error);
         }
+    } else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_CONNECTED) {
+        ESP_LOGD(TAG, "Associated with AP; waiting for IP address");
     } else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_DISCONNECTED) {
         connected_.store(false);
-        ESP_LOGW(TAG, "Wi-Fi disconnected; retrying connection");
+        const auto* disconnectInfo =
+            static_cast<const wifi_event_sta_disconnected_t*>(eventData);
+        if (disconnectInfo != nullptr) {
+            ESP_LOGW(TAG, "Wi-Fi disconnected (reason=%u, RSSI=%d); retrying connection",
+                     static_cast<unsigned>(disconnectInfo->reason),
+                     static_cast<int>(disconnectInfo->rssi));
+        } else {
+            ESP_LOGW(TAG, "Wi-Fi disconnected (details unavailable); retrying connection");
+        }
         const esp_err_t error = esp_wifi_connect();
         if (error != ESP_OK) {
             logConnectionError(error);

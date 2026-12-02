@@ -10,7 +10,6 @@ extern "C" const uint8_t _binary_home_glass_background_rgb565_bin_start[];
 extern "C" const uint8_t _binary_home_clock_hour_argb8888_bin_start[];
 extern "C" const uint8_t _binary_home_clock_minute_argb8888_bin_start[];
 extern "C" const uint8_t _binary_home_clock_second_argb8888_bin_start[];
-extern "C" const uint8_t _binary_home_clock_hub_argb8888_bin_start[];
 
 namespace {
 constexpr int32_t SCREEN_SIZE = 480;
@@ -20,11 +19,10 @@ constexpr int32_t HAND_PIVOT = 45;
 constexpr int32_t CLOCK_X = 196;
 constexpr int32_t CLOCK_Y = 59;
 constexpr int32_t FULL_ROTATION = 3600;
-// Per-sprite centerline calibration: pivot x and axis offset in 0.1-degree units.
-constexpr int32_t HAND_PIVOT_X[] = {46, 44, 45};
-constexpr int32_t HAND_AXIS_OFFSETS[] = {1, -1, 2};
-// LVGL rotation uses tenths of a degree; retain the artwork pose until time is available.
-constexpr int32_t INITIAL_ANGLES[] = {3058, 539, 2025};
+constexpr int32_t HAND_PIVOT_X[] = {45, 45, 45};
+constexpr int32_t HAND_AXIS_OFFSETS[] = {0, 0, 0};
+constexpr int32_t HAND_Y_OFFSETS[] = {-1, -1, -1};
+constexpr int32_t INITIAL_ANGLES[] = {0, 0, 0};
 // Tile origins measured from the 480x480 background image.
 constexpr int TILE_X[] = {51, 189, 327, 51};
 constexpr int TILE_Y[] = {52, 52, 52, 192};
@@ -80,7 +78,6 @@ const lv_image_dsc_t HAND_IMAGES[] = {
     makeClockImage(_binary_home_clock_minute_argb8888_bin_start),
     makeClockImage(_binary_home_clock_second_argb8888_bin_start),
 };
-const lv_image_dsc_t HUB_IMAGE = makeClockImage(_binary_home_clock_hub_argb8888_bin_start);
 }
 
 esp_err_t HomeScreen::create(lv_obj_t* parent, lv_event_cb_t callback, void* userData)
@@ -104,22 +101,13 @@ esp_err_t HomeScreen::create(lv_obj_t* parent, lv_event_cb_t callback, void* use
         }
         lv_obj_remove_style_all(image);
         lv_image_set_src(image, &HAND_IMAGES[hand]);
-        lv_obj_set_pos(image, CLOCK_X + HAND_PIVOT - HAND_PIVOT_X[hand], CLOCK_Y);
+        lv_obj_set_pos(image, CLOCK_X + HAND_PIVOT - HAND_PIVOT_X[hand],
+                       CLOCK_Y + HAND_Y_OFFSETS[hand]);
         lv_image_set_pivot(image, HAND_PIVOT_X[hand], HAND_PIVOT);
         setHandRotation(image, INITIAL_ANGLES[hand], hand);
         lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);
         hands_[hand] = image;
     }
-
-    lv_obj_t* hub = lv_image_create(parent);
-    if (hub == nullptr) {
-        return ESP_ERR_NO_MEM;
-    }
-    lv_obj_remove_style_all(hub);
-    lv_image_set_src(hub, &HUB_IMAGE);
-    lv_obj_set_pos(hub, CLOCK_X, CLOCK_Y);
-    lv_obj_remove_flag(hub, LV_OBJ_FLAG_CLICKABLE);
-
     for (unsigned area = 0; area < AREA_COUNT; ++area) {
         lv_obj_t* hit = lv_obj_create(parent);
         if (hit == nullptr) {

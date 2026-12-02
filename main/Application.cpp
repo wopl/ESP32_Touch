@@ -7,6 +7,7 @@
 #include "Application.hpp"
 
 #include "esp_err.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -14,10 +15,29 @@
 namespace {
 constexpr char TAG[] = "ESP32Touch";
 constexpr TickType_t CLOCK_UPDATE_INTERVAL = pdMS_TO_TICKS(1000);
+constexpr TickType_t MEMORY_DIAGNOSTICS_INTERVAL = pdMS_TO_TICKS(5000);
+
+void logMemoryDiagnostics()
+{
+    constexpr uint32_t INTERNAL_HEAP_CAPS = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    constexpr uint32_t PSRAM_HEAP_CAPS = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+
+    ESP_LOGI(TAG,
+             "Memory: internal heap free/min=%u/%u B, PSRAM free/min=%u/%u B, "
+             "app stack min-free=%u B",
+             static_cast<unsigned>(heap_caps_get_free_size(INTERNAL_HEAP_CAPS)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(INTERNAL_HEAP_CAPS)),
+             static_cast<unsigned>(heap_caps_get_free_size(PSRAM_HEAP_CAPS)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(PSRAM_HEAP_CAPS)),
+             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+}
 }
 
 void Application::run()
 {
+    esp_log_level_set(TAG, ESP_LOG_DEBUG);
+    esp_log_level_set("WIFI_MANAGER", ESP_LOG_DEBUG);
+
     ESP_ERROR_CHECK(display_.initialize());
     ESP_ERROR_CHECK(cameraStream_.initialize(wifiManager_, weatherArtwork_));
     ESP_ERROR_CHECK(screenManager_.initialize(display_, weatherArtwork_, cameraStream_));
@@ -42,6 +62,8 @@ void Application::run()
     ESP_LOGI(TAG, "ESP32Touch firmware started on ESP32-S3.");
     ESP_LOGI(TAG, "Running on FreeRTOS with C++");
 
+    logMemoryDiagnostics();
+    TickType_t lastMemoryDiagnostics = xTaskGetTickCount();
     bool timeInitializationFailed = false;
     while (true) {
         if (wifiManager_.isConnected() && !timeService_.isInitialized() &&
@@ -83,6 +105,14 @@ void Application::run()
         ESP_ERROR_CHECK(
             screenManager_.updateClock(displayedTime, displayedUtc, statusText,
                                        weatherService_.snapshot(), indoorService_.snapshot()));
+        const TickType_t now = xTaskGetTickCount();
+        if ((now - lastMemoryDiagnostics) >= MEMORY_DIAGNOSTICS_INTERVAL) {
+            logMemoryDiagnostics();
+            ESP_LOGD(TAG, "Wi-Fi IP state=%s; clock time=%s",
+                     wifiManager_.isConnected() ? "connected" : "waiting",
+                     displayedTime != nullptr ? "available" : "waiting");
+            lastMemoryDiagnostics = now;
+        }
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }
 }
