@@ -12,7 +12,7 @@
 #include "freertos/task.h"
 
 namespace {
-constexpr char TAG[] = "HELLO_WORLD";
+constexpr char TAG[] = "ESP32Touch";
 constexpr TickType_t CLOCK_UPDATE_INTERVAL = pdMS_TO_TICKS(1000);
 }
 
@@ -39,7 +39,7 @@ void Application::run()
         ESP_LOGE(TAG, "Indoor service initialization failed: %s", esp_err_to_name(indoorError));
     }
 
-    ESP_LOGI(TAG, "Hello World from ESP32-S3!");
+    ESP_LOGI(TAG, "ESP32Touch firmware started on ESP32-S3.");
     ESP_LOGI(TAG, "Running on FreeRTOS with C++");
 
     bool timeInitializationFailed = false;

@@ -26,7 +26,7 @@
 
 Die folgenden Abschnitte halten die ursprünglichen Ziele und Planungen fest.
 Sie beschreiben nicht durchgehend den aktuellen Implementierungsstand. Eine
-aktuelle Bedienbeschreibung steht im [Benutzerhandbuch](../user/HELLO_WORLD.md).
+aktuelle Bedienbeschreibung steht im [Benutzerhandbuch](../user/ESP32TOUCH_USER_GUIDE.md).
 
 ## 1. Projektziel
 

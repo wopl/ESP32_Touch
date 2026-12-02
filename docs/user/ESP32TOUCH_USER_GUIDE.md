@@ -1,42 +1,18 @@
-# ESP32 Touch LCD User Guide (ESP-IDF + C++ + FreeRTOS)
+# ESP32Touch User Guide (ESP-IDF + C++ + FreeRTOS)
 
 **Status (1 December 2026):** The four-tile menu, weather dashboards, clocks,
 and Q24/T24 camera snapshot support are implemented. Camera switching and the
 T24 view still need visual verification on the device.
 
-## Quick Build & Flash
+## Build and Flash
 
-Run the following commands from the repository root in an ESP-IDF environment
-with its tools exported. See the [build guide](../development/BUILD_AND_FLASH_GUIDE.md)
-for the tested Windows incremental-build and application-only flash procedure.
+Use the [Build Guideline](../development/BUILD_GUIDELINE.md) for the only
+supported build, flash, and monitor procedure.
 
-### Prerequisites
-Ensure you have:
-- ESP-IDF installed and its environment initialized
-- ESP32-S3-Touch-LCD-4B connected via USB
-
-### Build
-```bash
-idf.py build
+After a successful build and flash, you should see serial output:
 ```
-
-### Flash
-```bash
-idf.py -p COM10 flash
-```
-
-### Monitor
-```bash
-idf.py -p COM10 monitor
-```
-
-Replace `COM10` with the device's actual port. `idf.py flash` writes the
-configured bootloader, partition table, and application; the build guide also
-describes an application-only update for an already provisioned device.
-You should see serial output:
-```
-I (XXX) HELLO_WORLD: Hello World from ESP32-S3!
-I (XXX) HELLO_WORLD: Running on FreeRTOS with C++
+I (XXX) ESP32Touch: ESP32Touch firmware started on ESP32-S3.
+I (XXX) ESP32Touch: Running on FreeRTOS with C++
 ```
 
 The home menu opens Weather, Clock, Night, or CAM. In Weather,
@@ -152,7 +128,6 @@ disables the corresponding room and displays `--`.
 │   ├── secret.h - Local credentials (Git-ignored)
 │   └── main.cpp         - ESP-IDF entry point
 ├── docs/                - User and development documentation
-├── scripts/             - Build and flash helpers
 ├── tests/               - Host-side tests
 ├── sdkconfig            - ESP-IDF configuration
 └── sdkconfig.defaults   - Board defaults for clean configurations

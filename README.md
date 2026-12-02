@@ -1,4 +1,4 @@
-# ESP32 Touch
+# ESP32Touch
 
 ESP32-S3 touch display firmware with weather, clocks, and MOBOTIX camera views.
 
@@ -19,16 +19,19 @@ night mode remain goals, not implemented features.
 
 ## Documentation
 
-- [User guide](docs/user/HELLO_WORLD.md)
-- [Build and flash guide](docs/development/BUILD_AND_FLASH_GUIDE.md)
-- [Quick build reference](docs/development/QUICK_START.md)
-- [Developer notes](docs/development/DEVELOPMENT.md)
+- [User guide](docs/user/ESP32TOUCH_USER_GUIDE.md)
+- [Build guideline](docs/development/BUILD_GUIDELINE.md)
 - [Original project requirements](docs/requirements/mobotix_t24_waveshare_requirements.md)
+
+## Build
+
+From the project root in an ESP-IDF 6.0.0 environment, run `idf.py build`.
+This is the single supported build command; flashing remains a separate
+explicit action. See the [build guideline](docs/development/BUILD_GUIDELINE.md).
 
 ## Project layout
 
 - `main/`: firmware source and runtime artwork
-- `scripts/`: build and flash helpers
 - `tests/`: host-side tests
 - `docs/`: user, development, and requirements documentation
 - `backups/` and `device-backup/`: retained recovery material
