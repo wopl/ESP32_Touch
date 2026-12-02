@@ -17,5 +17,5 @@ public:
 
     virtual esp_err_t create(lv_obj_t* parent) = 0;
     virtual esp_err_t update(const std::tm* localTime, const std::tm* utcTime,
-                             const char* status, const char* date) = 0;
+                             const char* status) = 0;
 };

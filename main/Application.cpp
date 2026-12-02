@@ -56,7 +56,6 @@ void Application::run()
 
         std::tm localTime = {};
         std::tm utcTime = {};
-        char dateText[16] = {};
         const std::tm* displayedTime = nullptr;
         const std::tm* displayedUtc = nullptr;
         const char* statusText = "WIFI OFFLINE";
@@ -64,8 +63,7 @@ void Application::run()
         if (timeInitializationFailed) {
             statusText = "TIME ERROR";
         } else if (timeService_.isInitialized()) {
-            const esp_err_t timeError =
-                timeService_.getLocalDateTime(localTime, utcTime, dateText, sizeof(dateText));
+            const esp_err_t timeError = timeService_.getLocalDateTime(localTime, utcTime);
             if (timeError == ESP_OK) {
                 displayedTime = &localTime;
                 displayedUtc = &utcTime;
@@ -83,7 +81,7 @@ void Application::run()
         }
 
         ESP_ERROR_CHECK(
-            screenManager_.updateClock(display_, displayedTime, displayedUtc, statusText, dateText,
+            screenManager_.updateClock(displayedTime, displayedUtc, statusText,
                                        weatherService_.snapshot(), indoorService_.snapshot()));
         vTaskDelay(CLOCK_UPDATE_INTERVAL);
     }

@@ -23,8 +23,10 @@ constexpr char TAG[] = "INDOOR";
 constexpr std::size_t MAX_RESPONSE = 8192;
 constexpr int64_t REFRESH_INTERVAL_US = 60LL * 1000000;
 constexpr int64_t RETRY_INTERVAL_US = 15LL * 1000000;
-constexpr const char* URLS[] = {FHEM_SLEEP_URL, FHEM_OFFICE_URL, FHEM_LIVING_URL};
-constexpr const char* ROOMS[] = {"sleep", "office", "living"};
+constexpr const char* URLS[IndoorData::ROOM_COUNT] = {
+    FHEM_SLEEP_URL, FHEM_OFFICE_URL, FHEM_LIVING_URL
+};
+constexpr const char* ROOMS[IndoorData::ROOM_COUNT] = {"sleep", "office", "living"};
 }
 
 esp_err_t IndoorService::initialize(const WifiManager& wifi)

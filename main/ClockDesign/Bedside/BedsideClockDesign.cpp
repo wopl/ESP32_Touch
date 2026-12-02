@@ -6,10 +6,11 @@
 
 #include "BedsideClockDesign.hpp"
 
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <initializer_list>
+
+#include "ClockDesign/ClockHand.hpp"
 
 extern "C" const uint8_t _binary_bedside_clock_background_rgb565_bin_start[];
 extern "C" const uint8_t _binary_bedside_clock_hour_hand_argb8888_bin_start[];
@@ -133,11 +134,6 @@ lv_obj_t* createHand(lv_obj_t* parent, const lv_image_dsc_t& image)
     return hand;
 }
 
-void setHand(lv_obj_t* hand, double value, double units)
-{
-    const int32_t angle = static_cast<int32_t>(std::lround(value * 3600.0 / units)) % 3600;
-    lv_image_set_rotation(hand, angle);
-}
 }
 
 esp_err_t BedsideClockDesign::create(lv_obj_t* parent)
@@ -183,7 +179,7 @@ esp_err_t BedsideClockDesign::create(lv_obj_t* parent)
     if (error != ESP_OK) {
         return error;
     }
-    return update(nullptr, nullptr, "SYNCING NTP", "");
+    return update(nullptr, nullptr, "SYNCING NTP");
 }
 
 esp_err_t BedsideClockDesign::setBrightness(int percent)
@@ -207,13 +203,13 @@ esp_err_t BedsideClockDesign::setBrightness(int percent)
 }
 
 esp_err_t BedsideClockDesign::update(const std::tm* localTime, const std::tm* utcTime,
-                                     const char* status, const char* date)
+                                     const char* status)
 {
     if (hourHand_ == nullptr || dayHourHand_ == nullptr || minuteHand_ == nullptr ||
         dayMinuteHand_ == nullptr || infoLabel_ == nullptr || dateLabel_ == nullptr) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (status == nullptr || date == nullptr || (localTime == nullptr) != (utcTime == nullptr)) {
+    if (status == nullptr || (localTime == nullptr) != (utcTime == nullptr)) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -243,12 +239,12 @@ esp_err_t BedsideClockDesign::update(const std::tm* localTime, const std::tm* ut
     lv_label_set_text(infoLabel_, DAYS[localTime->tm_wday]);
     lv_label_set_text(dateLabel_, dateText);
     lv_obj_remove_flag(dateLabel_, LV_OBJ_FLAG_HIDDEN);
-    setHand(hourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
-                         localTime->tm_sec / 3600.0, 12.0);
-    setHand(dayHourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
+    setClockHand(hourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
                             localTime->tm_sec / 3600.0, 12.0);
-    setHand(minuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
-    setHand(dayMinuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
+    setClockHand(dayHourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
+                               localTime->tm_sec / 3600.0, 12.0);
+    setClockHand(minuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
+    setClockHand(dayMinuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
     lv_obj_remove_flag(hourHand_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(dayHourHand_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(minuteHand_, LV_OBJ_FLAG_HIDDEN);

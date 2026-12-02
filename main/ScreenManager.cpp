@@ -6,19 +6,12 @@
 
 #include "ScreenManager.hpp"
 
-#include <algorithm>
-#include <cstdlib>
-
 #include "CameraStream.hpp"
 #include "Display.hpp"
 #include "esp_log.h"
 
 namespace {
 constexpr char TAG[] = "SCREEN_MANAGER";
-constexpr int MIN_BEDSIDE_BRIGHTNESS = 1;
-constexpr int MAX_BEDSIDE_BRIGHTNESS = 100;
-constexpr int FULL_RANGE_DRAG_PIXELS = 200;
-constexpr int DRAG_THRESHOLD_PIXELS = 12;
 
 void prepareInput(lv_obj_t* object)
 {
@@ -116,16 +109,15 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
     return ESP_OK;
 }
 
-esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
-                                     const std::tm* utcTime, const char* status,
-                                     const char* date, const WeatherData& weather,
-                                     const IndoorData& indoor)
+esp_err_t ScreenManager::updateClock(const std::tm* localTime, const std::tm* utcTime,
+                                     const char* status,
+                                     const WeatherData& weather, const IndoorData& indoor)
 {
-    if (!initialized_) {
+    if (!initialized_ || display_ == nullptr) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    Display::LockGuard lock(display, 1000);
+    Display::LockGuard lock(*display_, 1000);
     if (lock.status() != ESP_OK) {
         return lock.status();
     }
@@ -136,7 +128,7 @@ esp_err_t ScreenManager::updateClock(Display& display, const std::tm* localTime,
         return weatherError;
     }
 
-    return clockDesigns_[activeScreen_ - FIRST_CLOCK]->update(localTime, utcTime, status, date);
+    return clockDesigns_[activeScreen_ - FIRST_CLOCK]->update(localTime, utcTime, status);
 }
 
 void ScreenManager::gestureEventHandler(lv_event_t* event)
@@ -149,7 +141,7 @@ void ScreenManager::gestureEventHandler(lv_event_t* event)
     }
 
     const lv_dir_t direction = lv_indev_get_gesture_dir(inputDevice);
-    if (manager->activeScreen_ == BEDSIDE_SCREEN && manager->bedsideDragged_) {
+    if (manager->activeScreen_ == BEDSIDE_SCREEN && manager->bedsideGesture_.dragged()) {
         return;
     }
     ESP_LOGI(TAG, "Gesture detected, direction=%d", static_cast<int>(direction));
@@ -165,7 +157,7 @@ void ScreenManager::tapEventHandler(lv_event_t* event)
         return;
     }
     if (lv_event_get_current_target(event) != manager->screens_[manager->activeScreen_] ||
-        (manager->activeScreen_ == BEDSIDE_SCREEN && manager->bedsideDragged_) ||
+        (manager->activeScreen_ == BEDSIDE_SCREEN && manager->bedsideGesture_.dragged()) ||
         lv_indev_get_gesture_dir(inputDevice) != LV_DIR_NONE) {
         return;
     }
@@ -257,7 +249,7 @@ void ScreenManager::bedsideTouchEventHandler(lv_event_t* event)
 
     const lv_event_code_t code = lv_event_get_code(event);
     if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
-        manager->bedsidePressActive_ = false;
+        manager->bedsideGesture_.end();
         return;
     }
     lv_indev_t* inputDevice = lv_indev_active();
@@ -268,12 +260,8 @@ void ScreenManager::bedsideTouchEventHandler(lv_event_t* event)
     lv_point_t point = {};
     lv_indev_get_point(inputDevice, &point);
     if (code == LV_EVENT_PRESSED) {
-        manager->bedsidePressPoint_ = point;
-        manager->bedsidePressBrightness_ = manager->bedsideBrightness_;
-        manager->bedsideDragAxis_ = DragAxis::pending;
-        manager->bedsidePressActive_ = true;
-        manager->bedsideDragged_ = false;
-    } else if (code == LV_EVENT_PRESSING && manager->bedsidePressActive_) {
+        manager->bedsideGesture_.begin(point.x, point.y, manager->bedsideBrightness_);
+    } else if (code == LV_EVENT_PRESSING) {
         const esp_err_t error = manager->adjustBedsideBrightness(point);
         if (error != ESP_OK) {
             ESP_LOGE(TAG, "Could not adjust bedside brightness: %s", esp_err_to_name(error));
@@ -323,8 +311,7 @@ esp_err_t ScreenManager::showScreen(std::size_t screenIndex)
         }
     }
 
-    bedsidePressActive_ = false;
-    bedsideDragged_ = false;
+    bedsideGesture_.reset();
     if (screenIndex == CAM_SCREEN && activeScreen_ != CAM_SCREEN) {
         cameraScreen_.reset();
         camera_->setActive(true);
@@ -343,28 +330,9 @@ esp_err_t ScreenManager::adjustBedsideBrightness(const lv_point_t& point)
         return ESP_ERR_INVALID_STATE;
     }
 
-    const int dx = point.x - bedsidePressPoint_.x;
-    const int dy = point.y - bedsidePressPoint_.y;
-    if (bedsideDragAxis_ == DragAxis::pending) {
-        if (std::max(std::abs(dx), std::abs(dy)) < DRAG_THRESHOLD_PIXELS) {
-            return ESP_OK;
-        }
-        bedsideDragAxis_ = std::abs(dy) > std::abs(dx)
-                               ? DragAxis::vertical : DragAxis::horizontal;
-    }
-    if (bedsideDragAxis_ != DragAxis::vertical) {
-        return ESP_OK;
-    }
-    bedsideDragged_ = true;
-
-    const int distance = -dy;
-    const int change = (std::abs(distance) * (MAX_BEDSIDE_BRIGHTNESS - MIN_BEDSIDE_BRIGHTNESS) +
-                        FULL_RANGE_DRAG_PIXELS / 2) / FULL_RANGE_DRAG_PIXELS;
-    const int requestedBrightness = bedsidePressBrightness_ +
-                                    (distance >= 0 ? change : -change);
-    const int nextBrightness = std::max(MIN_BEDSIDE_BRIGHTNESS,
-                                        std::min(requestedBrightness, MAX_BEDSIDE_BRIGHTNESS));
-    if (nextBrightness == bedsideBrightness_) {
+    int nextBrightness = bedsideBrightness_;
+    if (!bedsideGesture_.move(point.x, point.y, nextBrightness) ||
+        nextBrightness == bedsideBrightness_) {
         return ESP_OK;
     }
     const esp_err_t error = display_->setBrightness(nextBrightness);

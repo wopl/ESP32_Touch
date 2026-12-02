@@ -44,12 +44,8 @@ esp_err_t TimeService::initialize()
     return ESP_OK;
 }
 
-esp_err_t TimeService::getLocalDateTime(std::tm& localTime, std::tm& utcTime,
-                                       char* dateBuffer, std::size_t dateBufferSize) const
+esp_err_t TimeService::getLocalDateTime(std::tm& localTime, std::tm& utcTime) const
 {
-    if (dateBuffer == nullptr || dateBufferSize == 0) {
-        return ESP_ERR_INVALID_ARG;
-    }
     if (!initialized_) {
         return ESP_ERR_INVALID_STATE;
     }
@@ -62,10 +58,6 @@ esp_err_t TimeService::getLocalDateTime(std::tm& localTime, std::tm& utcTime,
     if (localtime_r(&now, &localTime) == nullptr ||
         gmtime_r(&now, &utcTime) == nullptr) {
         return ESP_FAIL;
-    }
-
-    if (std::strftime(dateBuffer, dateBufferSize, "%d.%m.%Y", &localTime) == 0) {
-        return ESP_ERR_INVALID_SIZE;
     }
 
     return ESP_OK;

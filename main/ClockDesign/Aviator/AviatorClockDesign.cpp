@@ -6,9 +6,10 @@
 
 #include "AviatorClockDesign.hpp"
 
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
+
+#include "ClockDesign/ClockHand.hpp"
 
 extern "C" const uint8_t _binary_aviator_clock_background_rgb565_bin_start[];
 extern "C" const uint8_t _binary_aviator_clock_pivot_argb8888_bin_start[];
@@ -106,11 +107,6 @@ lv_obj_t* createHand(lv_obj_t* parent, const lv_image_dsc_t& image, int32_t pivo
     return hand;
 }
 
-void setHand(lv_obj_t* hand, double value, double units)
-{
-    const int32_t angle = static_cast<int32_t>(std::lround(value * 3600.0 / units)) % 3600;
-    lv_image_set_rotation(hand, angle);
-}
 }
 
 esp_err_t AviatorClockDesign::create(lv_obj_t* parent)
@@ -151,17 +147,17 @@ esp_err_t AviatorClockDesign::create(lv_obj_t* parent)
     lv_image_set_src(pivot, &PIVOT);
     lv_obj_set_pos(pivot, CENTER_X - 16, CENTER_Y - 16);
     lv_obj_add_flag(pivot, LV_OBJ_FLAG_GESTURE_BUBBLE);
-    return update(nullptr, nullptr, "SYNCING NTP", "");
+    return update(nullptr, nullptr, "SYNCING NTP");
 }
 
 esp_err_t AviatorClockDesign::update(const std::tm* localTime, const std::tm* utcTime,
-                                     const char* status, const char* date)
+                                     const char* status)
 {
     if (infoLabel_ == nullptr || hourHand_ == nullptr || minuteHand_ == nullptr ||
         utcNeedle_ == nullptr || secondsNeedle_ == nullptr) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (status == nullptr || date == nullptr || (localTime == nullptr) != (utcTime == nullptr)) {
+    if (status == nullptr || (localTime == nullptr) != (utcTime == nullptr)) {
         return ESP_ERR_INVALID_ARG;
     }
 
@@ -190,12 +186,12 @@ esp_err_t AviatorClockDesign::update(const std::tm* localTime, const std::tm* ut
     lv_obj_set_pos(infoLabel_, 329, 218);
     lv_obj_set_style_text_letter_space(infoLabel_, -1, LV_PART_MAIN);
     lv_label_set_text(infoLabel_, dateText);
-    setHand(hourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
-                         localTime->tm_sec / 3600.0, 12.0);
-    setHand(minuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
-    setHand(utcNeedle_, utcTime->tm_hour + utcTime->tm_min / 60.0 +
-                        utcTime->tm_sec / 3600.0, 24.0);
-    setHand(secondsNeedle_, localTime->tm_sec, 60.0);
+    setClockHand(hourHand_, localTime->tm_hour % 12 + localTime->tm_min / 60.0 +
+                            localTime->tm_sec / 3600.0, 12.0);
+    setClockHand(minuteHand_, localTime->tm_min + localTime->tm_sec / 60.0, 60.0);
+    setClockHand(utcNeedle_, utcTime->tm_hour + utcTime->tm_min / 60.0 +
+                             utcTime->tm_sec / 3600.0, 24.0);
+    setClockHand(secondsNeedle_, localTime->tm_sec, 60.0);
     for (lv_obj_t* hand : hands) {
         lv_obj_remove_flag(hand, LV_OBJ_FLAG_HIDDEN);
     }

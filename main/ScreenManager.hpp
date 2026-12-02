@@ -13,6 +13,7 @@
 #include "lvgl.h"
 
 #include "ClockDesign/Aviator/AviatorClockDesign.hpp"
+#include "ClockDesign/Bedside/BedsideBrightnessGesture.hpp"
 #include "ClockDesign/Bedside/BedsideClockDesign.hpp"
 #include "ClockDesign/ClockDesign.hpp"
 #include "ClockDesign/Locomotive/LocomotiveClockDesignV2.hpp"
@@ -27,8 +28,7 @@ class WeatherArtwork;
 class ScreenManager final {
 public:
     esp_err_t initialize(Display& display, WeatherArtwork& artwork, CameraStream& camera);
-    esp_err_t updateClock(Display& display, const std::tm* localTime,
-                          const std::tm* utcTime, const char* status, const char* date,
+    esp_err_t updateClock(const std::tm* localTime, const std::tm* utcTime, const char* status,
                           const WeatherData& weather, const IndoorData& indoor);
 
 private:
@@ -40,8 +40,6 @@ private:
     void handleHomeScreenTap(const lv_obj_t* object);
     esp_err_t showScreen(std::size_t screenIndex);
     esp_err_t adjustBedsideBrightness(const lv_point_t& point);
-
-    enum class DragAxis { pending, horizontal, vertical };
 
     static constexpr std::size_t HOME_SCREEN = 0;
     static constexpr std::size_t WEATHER_SCREEN = 1;
@@ -68,10 +66,6 @@ private:
     std::size_t selectedClock_ = 0;
     int bedsideBrightness_ = 8;
     int normalBrightness_ = 100;
-    lv_point_t bedsidePressPoint_ = {};
-    int bedsidePressBrightness_ = 8;
-    DragAxis bedsideDragAxis_ = DragAxis::pending;
-    bool bedsidePressActive_ = false;
-    bool bedsideDragged_ = false;
+    BedsideBrightnessGesture bedsideGesture_;
     bool initialized_ = false;
 };

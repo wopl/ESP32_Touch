@@ -6,6 +6,7 @@
 
 #include "WeatherScreen.hpp"
 
+#include <cstddef>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -111,8 +112,13 @@ esp_err_t WeatherScreen::create(lv_obj_t* parent, WeatherArtwork& artwork)
         room = makeLabel(parent);
     }
     for (lv_obj_t* label : {time_, date_, outdoor_, conditions_, source_, dewTitle_,
-                            dew_, humidity_, wind_, rooms_[0], rooms_[1], rooms_[2]}) {
+                            dew_, humidity_, wind_}) {
         if (label == nullptr) {
+            return ESP_ERR_NO_MEM;
+        }
+    }
+    for (lv_obj_t* room : rooms_) {
+        if (room == nullptr) {
             return ESP_ERR_NO_MEM;
         }
     }
@@ -135,8 +141,9 @@ void WeatherScreen::applyLayout()
         layoutLabel(dew_, 64, 209, 80, 32, &lv_font_montserrat_24);
         layoutLabel(humidity_, 206, 209, 90, 32, &lv_font_montserrat_24);
         layoutLabel(wind_, 369, 209, 99, 32, &lv_font_montserrat_16);
-        for (int i = 0; i < 3; ++i) {
-            layoutLabel(rooms_[i], 20 + i * 151, 396, 140, 32, &lv_font_montserrat_24,
+        for (std::size_t i = 0; i < IndoorData::ROOM_COUNT; ++i) {
+            layoutLabel(rooms_[i], 20 + static_cast<int>(i) * 151, 396, 140, 32,
+                        &lv_font_montserrat_24,
                         LV_TEXT_ALIGN_CENTER);
         }
     } else {
@@ -149,8 +156,9 @@ void WeatherScreen::applyLayout()
         layoutLabel(dew_, 58, 329, 90, 30, &lv_font_montserrat_24);
         layoutLabel(humidity_, 206, 329, 95, 30, &lv_font_montserrat_24);
         layoutLabel(wind_, 350, 329, 110, 30, &lv_font_montserrat_16);
-        for (int i = 0; i < 3; ++i) {
-            layoutLabel(rooms_[i], 75 + i * 153, 414, 95, 30, &lv_font_montserrat_24);
+        for (std::size_t i = 0; i < IndoorData::ROOM_COUNT; ++i) {
+            layoutLabel(rooms_[i], 75 + static_cast<int>(i) * 153, 414, 95, 30,
+                        &lv_font_montserrat_24);
         }
     }
 }

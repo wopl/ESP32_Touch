@@ -38,7 +38,7 @@ private:
     lv_obj_t* dew_ = nullptr;
     lv_obj_t* humidity_ = nullptr;
     lv_obj_t* wind_ = nullptr;
-    lv_obj_t* rooms_[3] = {};
+    lv_obj_t* rooms_[IndoorData::ROOM_COUNT] = {};
     unsigned design_ = 0;
     WeatherCondition condition_ = WeatherCondition::unavailable;
     bool daylight_ = false;
