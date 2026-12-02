@@ -6,6 +6,7 @@
 
 #include "ScreenManager.hpp"
 
+#include <cstdint>
 #include <cstring>
 
 #include "CameraStream.hpp"
@@ -14,6 +15,231 @@
 
 namespace {
 constexpr char TAG[] = "SCREEN_MANAGER";
+constexpr std::size_t WARNING_FONT_GLYPH_COUNT = 7;
+constexpr std::size_t WARNING_FONT_BITMAP_WIDTH = 24;
+constexpr std::size_t WARNING_FONT_BITMAP_HEIGHT = 24;
+
+struct WarningGlyphMapping {
+    uint32_t character;
+    uint32_t baseCharacter;
+    bool expandToDoubleS;
+};
+
+constexpr WarningGlyphMapping WARNING_GLYPH_MAPPINGS[WARNING_FONT_GLYPH_COUNT] = {
+    {0x00E4, 'a', false},
+    {0x00F6, 'o', false},
+    {0x00FC, 'u', false},
+    {0x00C4, 'A', false},
+    {0x00D6, 'O', false},
+    {0x00DC, 'U', false},
+    {0x00DF, 's', true},
+};
+
+struct WarningGlyphCache {
+    bool ready = false;
+    uint16_t width = 0;
+    uint16_t height = 0;
+    int16_t offsetX = 0;
+    int16_t offsetY = 0;
+    uint8_t bitmap[WARNING_FONT_BITMAP_WIDTH * WARNING_FONT_BITMAP_HEIGHT] = {};
+};
+
+WarningGlyphCache warningGlyphCache[WARNING_FONT_GLYPH_COUNT] = {};
+lv_font_t warningFont = {};
+
+int warningGlyphIndex(uint32_t character)
+{
+    for (std::size_t index = 0; index < WARNING_FONT_GLYPH_COUNT; ++index) {
+        if (WARNING_GLYPH_MAPPINGS[index].character == character) {
+            return static_cast<int>(index);
+        }
+    }
+    return -1;
+}
+
+bool copyBaseGlyph(const lv_font_glyph_dsc_t& source, const uint8_t* bitmap,
+                   WarningGlyphCache& destination, uint16_t destinationX,
+                   uint16_t destinationY)
+{
+    if (bitmap == nullptr || source.format != LV_FONT_GLYPH_FORMAT_A4 ||
+        destinationX + source.box_w > WARNING_FONT_BITMAP_WIDTH ||
+        destinationY + source.box_h > WARNING_FONT_BITMAP_HEIGHT) {
+        return false;
+    }
+
+    for (uint16_t y = 0; y < source.box_h; ++y) {
+        for (uint16_t x = 0; x < source.box_w; ++x) {
+            const uint32_t sourcePixel = source.stride == 0
+                ? static_cast<uint32_t>(y) * source.box_w + x
+                : static_cast<uint32_t>(y) * source.stride * 2 + x;
+            const uint8_t packed = bitmap[sourcePixel / 2];
+            const uint8_t alpha = static_cast<uint8_t>((sourcePixel & 1U) == 0
+                ? packed >> 4
+                : packed & 0x0F);
+            destination.bitmap[(destinationY + y) * WARNING_FONT_BITMAP_WIDTH +
+                               destinationX + x] = static_cast<uint8_t>(alpha * 17);
+        }
+    }
+    return true;
+}
+
+const uint8_t* rawBaseGlyphBitmap(lv_font_glyph_dsc_t& glyph)
+{
+    if (glyph.resolved_font == nullptr ||
+        glyph.resolved_font->get_glyph_bitmap == nullptr) {
+        return nullptr;
+    }
+    glyph.req_raw_bitmap = 1;
+    return static_cast<const uint8_t*>(
+        glyph.resolved_font->get_glyph_bitmap(&glyph, nullptr));
+}
+
+bool prepareWarningGlyph(std::size_t index)
+{
+    WarningGlyphCache& cache = warningGlyphCache[index];
+    if (cache.ready) {
+        return true;
+    }
+
+    const WarningGlyphMapping& mapping = WARNING_GLYPH_MAPPINGS[index];
+    lv_font_glyph_dsc_t base = {};
+    const uint32_t baseNext = mapping.expandToDoubleS ? 's' : 0;
+    if (!lv_font_get_glyph_dsc(&lv_font_montserrat_18, &base,
+                               mapping.baseCharacter, baseNext)) {
+        ESP_LOGE(TAG, "Missing base glyph for warning ticker U+%04lX",
+                 static_cast<unsigned long>(mapping.character));
+        return false;
+    }
+
+    const uint8_t* baseBitmap = rawBaseGlyphBitmap(base);
+    if (baseBitmap == nullptr) {
+        ESP_LOGE(TAG, "Could not read base glyph for warning ticker U+%04lX",
+                 static_cast<unsigned long>(mapping.character));
+        return false;
+    }
+
+    cache.offsetX = base.ofs_x;
+    cache.offsetY = base.ofs_y;
+    if (mapping.expandToDoubleS) {
+        lv_font_glyph_dsc_t second = {};
+        if (!lv_font_get_glyph_dsc(&lv_font_montserrat_18, &second,
+                                   mapping.baseCharacter, 0)) {
+            ESP_LOGE(TAG, "Missing second base glyph for warning ticker U+%04lX",
+                     static_cast<unsigned long>(mapping.character));
+            return false;
+        }
+        const uint8_t* secondBitmap = rawBaseGlyphBitmap(second);
+        cache.width = static_cast<uint16_t>(base.adv_w + second.box_w);
+        cache.height = base.box_h;
+        if (!copyBaseGlyph(base, baseBitmap, cache, 0, 0) ||
+            !copyBaseGlyph(second, secondBitmap, cache, base.adv_w, 0)) {
+            ESP_LOGE(TAG, "Could not compose warning ticker glyph U+%04lX",
+                     static_cast<unsigned long>(mapping.character));
+            return false;
+        }
+    } else {
+        cache.width = base.box_w;
+        cache.height = static_cast<uint16_t>(base.box_h + 3);
+        if (cache.width < 6 || !copyBaseGlyph(base, baseBitmap, cache, 0, 3)) {
+            ESP_LOGE(TAG, "Could not compose warning ticker glyph U+%04lX",
+                     static_cast<unsigned long>(mapping.character));
+            return false;
+        }
+
+        const uint16_t firstDotX = static_cast<uint16_t>((cache.width - 6) / 2);
+        for (uint16_t y = 0; y < 2; ++y) {
+            for (uint16_t x = 0; x < 2; ++x) {
+                cache.bitmap[y * WARNING_FONT_BITMAP_WIDTH + firstDotX + x] = 255;
+                cache.bitmap[y * WARNING_FONT_BITMAP_WIDTH + firstDotX + 4 + x] = 255;
+            }
+        }
+    }
+
+    cache.ready = true;
+    return true;
+}
+
+bool warningFontGetGlyphDescription(const lv_font_t*, lv_font_glyph_dsc_t* glyph,
+                                    uint32_t character, uint32_t characterNext)
+{
+    const int index = warningGlyphIndex(character);
+    if (index < 0 || !prepareWarningGlyph(static_cast<std::size_t>(index))) {
+        return false;
+    }
+
+    const WarningGlyphMapping& mapping = WARNING_GLYPH_MAPPINGS[index];
+    WarningGlyphCache& cache = warningGlyphCache[index];
+    lv_font_glyph_dsc_t base = {};
+    if (!lv_font_get_glyph_dsc(&lv_font_montserrat_18, &base,
+                               mapping.baseCharacter, characterNext)) {
+        ESP_LOGE(TAG, "Missing base glyph metrics for warning ticker U+%04lX",
+                 static_cast<unsigned long>(mapping.character));
+        return false;
+    }
+    if (mapping.expandToDoubleS) {
+        if (!lv_font_get_glyph_dsc(&lv_font_montserrat_18, &base,
+                                   mapping.baseCharacter, 's')) {
+            ESP_LOGE(TAG, "Could not resolve first glyph for warning ticker U+00DF");
+            return false;
+        }
+        lv_font_glyph_dsc_t second = {};
+        if (!lv_font_get_glyph_dsc(&lv_font_montserrat_18, &second,
+                                   mapping.baseCharacter, characterNext)) {
+            ESP_LOGE(TAG, "Could not resolve second glyph for warning ticker U+00DF");
+            return false;
+        }
+        glyph->adv_w = static_cast<uint16_t>(base.adv_w + second.adv_w);
+    } else {
+        glyph->adv_w = base.adv_w;
+    }
+    glyph->box_w = cache.width;
+    glyph->box_h = cache.height;
+    glyph->ofs_x = cache.offsetX;
+    glyph->ofs_y = cache.offsetY;
+    glyph->stride = WARNING_FONT_BITMAP_WIDTH;
+    glyph->format = LV_FONT_GLYPH_FORMAT_A8;
+    glyph->gid.index = character;
+    return true;
+}
+
+const void* warningFontGetGlyphBitmap(lv_font_glyph_dsc_t* glyph, lv_draw_buf_t*)
+{
+    const int index = warningGlyphIndex(glyph->gid.index);
+    if (index < 0 || !prepareWarningGlyph(static_cast<std::size_t>(index))) {
+        return nullptr;
+    }
+    return warningGlyphCache[index].bitmap;
+}
+
+void initializeWarningFont()
+{
+    warningFont.get_glyph_dsc = warningFontGetGlyphDescription;
+    warningFont.get_glyph_bitmap = warningFontGetGlyphBitmap;
+    warningFont.line_height = lv_font_get_line_height(&lv_font_montserrat_18) + 3;
+    warningFont.base_line = lv_font_montserrat_18.base_line + 3;
+    warningFont.kerning = LV_FONT_KERNING_NORMAL;
+    warningFont.static_bitmap = 1;
+    warningFont.underline_position = lv_font_montserrat_18.underline_position;
+    warningFont.underline_thickness = lv_font_montserrat_18.underline_thickness;
+    warningFont.fallback = &lv_font_montserrat_18;
+}
+
+uint32_t warningScrollDuration(const char* text)
+{
+    constexpr int32_t CIRCULAR_SPACING_CHARS = 3;
+    constexpr uint32_t WARNING_SCROLL_SPEED = 30;
+    lv_point_t textSize = {};
+    lv_text_get_size(&textSize, text, &warningFont, 0, 0, LV_COORD_MAX,
+                     LV_TEXT_FLAG_EXPAND);
+
+    const int32_t scrollDistance = textSize.x +
+        lv_font_get_glyph_width(&warningFont, ' ', ' ') * CIRCULAR_SPACING_CHARS;
+    if (scrollDistance <= 0) {
+        return 0;
+    }
+
+    return lv_anim_speed_to_time(WARNING_SCROLL_SPEED, 0, scrollDistance);
+}
 
 void prepareInput(lv_obj_t* object)
 {
@@ -37,6 +263,8 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
     if (lock.status() != ESP_OK) {
         return lock.status();
     }
+
+    initializeWarningFont();
 
     // Create home screen (index 0)
     screens_[HOME_SCREEN] = lv_screen_active();
@@ -110,7 +338,7 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
         return ESP_ERR_NO_MEM;
     }
     lv_obj_remove_style_all(warningBanner_);
-    lv_obj_set_size(warningBanner_, LV_PCT(100), 34);
+    lv_obj_set_size(warningBanner_, LV_PCT(100), 28);
     lv_obj_align(warningBanner_, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_set_style_bg_color(warningBanner_, lv_color_hex(0xD00000), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(warningBanner_, LV_OPA_COVER, LV_PART_MAIN);
@@ -128,7 +356,9 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
     lv_obj_set_width(warningLabel_, LV_PCT(100));
     lv_obj_set_height(warningLabel_, LV_PCT(100));
     lv_obj_set_style_text_color(warningLabel_, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
+    lv_obj_set_style_text_font(warningLabel_, &warningFont, LV_PART_MAIN);
     lv_obj_set_style_text_align(warningLabel_, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
+    lv_obj_set_style_pad_top(warningLabel_, 2, LV_PART_MAIN);
     lv_obj_set_style_pad_left(warningLabel_, 8, LV_PART_MAIN);
     lv_obj_set_style_pad_right(warningLabel_, 8, LV_PART_MAIN);
     lv_label_set_long_mode(warningLabel_, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
@@ -158,6 +388,8 @@ esp_err_t ScreenManager::updateClock(const std::tm* localTime, const std::tm* ut
 
     const char* warningText = ninaWarningText != nullptr ? ninaWarningText : "";
     if (std::strcmp(lv_label_get_text(warningLabel_), warningText) != 0) {
+        lv_obj_set_style_anim_duration(warningLabel_, warningScrollDuration(warningText),
+                                       LV_PART_MAIN);
         lv_label_set_text(warningLabel_, warningText);
         if (warningText[0] == '\0') {
             lv_obj_add_flag(warningBanner_, LV_OBJ_FLAG_HIDDEN);
@@ -341,6 +573,7 @@ esp_err_t ScreenManager::showScreen(std::size_t screenIndex)
         if (error != ESP_OK) {
             return error;
         }
+        bedsideBrightness_ = 100;
         error = bedsideClock_.setBrightness(bedsideBrightness_);
         if (error != ESP_OK) {
             return error;

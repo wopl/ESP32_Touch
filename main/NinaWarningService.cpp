@@ -25,9 +25,9 @@ constexpr int64_t REFRESH_INTERVAL_US = 60LL * 1000000;
 constexpr int64_t RETRY_INTERVAL_US = 15LL * 1000000;
 constexpr bool TEST_WARNING_SIMULATION_ENABLED = true;
 constexpr int64_t TEST_WARNING_DELAY_US = 60LL * 1000000;
-constexpr int64_t TEST_WARNING_DURATION_US = 180LL * 1000000;
+constexpr int64_t TEST_WARNING_DURATION_US = 60LL * 1000000;
 constexpr char TEST_WARNING_TEXT[] =
-    "TESTWARNUNG: SCHWERE WETTERWARNUNG für Lohmar - schweres Gewitter, Starkregen, "
+    "Testwarnung: Schwere Wetterwarnung für Lohmar - schweres Gewitter, Starkregen, "
     "Hagel und schwere Sturmböen";
 constexpr std::time_t MINIMUM_VALID_TIME = 1704067200;
 

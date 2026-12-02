@@ -69,13 +69,15 @@ design #1's daytime overcast scene is `weather_background_1_overcast.bin`.
 
 Active NINA warnings for Overath, Rösrath, and Lohmar appear as a red,
 white-text ticker at the top of every screen. The ticker repeats while at least
-one matching warning is active. The firmware checks the Rheinisch-Bergischer
-Kreis and Rhein-Sieg-Kreis dashboards once per minute and verifies each
-warning's affected area before showing it. A temporary network error keeps the
-last known warning; successful dashboard updates remove cancelled or no-longer
-active warnings. The ticker does not intercept touch input.
+one matching warning is active. Its 18-pixel text scrolls at approximately
+30 pixels per second and supports German umlauts. The firmware checks the
+Rheinisch-Bergischer Kreis and Rhein-Sieg-Kreis dashboards once per minute and
+verifies each warning's affected area before showing it. A temporary network
+error keeps the last known warning; successful dashboard updates remove
+cancelled or no-longer active warnings. The ticker does not intercept touch
+input.
 For the current display test, a clearly marked synthetic severe-weather warning
-appears after 60 seconds of device uptime and clears after 180 seconds. Disable
+appears after 60 seconds of device uptime and clears after one minute. Disable
 `TEST_WARNING_SIMULATION_ENABLED` in `main/NinaWarningService.cpp` before
 production use; this simulated message is not a real NINA alert.
 
@@ -85,12 +87,12 @@ between the railroad and aviator designs; the aviator's red hand indicates UTC o
 its 24-hour scale, with 6 omitted where the date window overlaps it. The aviator
 background and rotating hand artwork are derived from the selected reference.
 The original aviator background is retained alongside the warmer display version.
-Night opens the bedside clock. Drag up or down to continuously adjust the backlight
-between 1% and 100%. A 200-pixel drag covers the full range. The face and
-hands brighten from dark night tones to red dial details and white hands as the
-backlight is raised. The plaque shows the full German weekday above the date.
-Its last setting is retained while the device is running; leaving the bedside
-clock restores the previous brightness.
+Night opens the bedside clock at 100% brightness. Drag up or down to
+continuously adjust the backlight between 1% and 100%. A 200-pixel drag covers
+the full range. The face and hands brighten from dark night tones to red dial
+details and white hands as the backlight is raised. The plaque shows the full
+German weekday above the date. Leaving the bedside clock restores the previous
+normal-screen brightness.
 Swipe right from any area to return to the home menu. The clock synchronizes the ESP-IDF system time
 with `pool.ntp.org` and uses the `Europe/Berlin` timezone for local time,
 including daylight-saving changes. Wi-Fi credentials must be configured in

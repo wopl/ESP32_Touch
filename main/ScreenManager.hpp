@@ -67,7 +67,7 @@ private:
     CameraStream* camera_ = nullptr;
     std::size_t activeScreen_ = HOME_SCREEN;
     std::size_t selectedClock_ = 0;
-    int bedsideBrightness_ = 8;
+    int bedsideBrightness_ = 100;
     int normalBrightness_ = 100;
     BedsideBrightnessGesture bedsideGesture_;
     bool initialized_ = false;
