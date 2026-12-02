@@ -122,6 +122,8 @@ esp_err_t ScreenManager::updateClock(const std::tm* localTime, const std::tm* ut
         return lock.status();
     }
 
+    homeScreen_.updateClock(localTime);
+
     const esp_err_t weatherError = weatherScreen_.update(localTime, status, weather, indoor);
     if (weatherError != ESP_OK || activeScreen_ == HOME_SCREEN ||
         activeScreen_ == WEATHER_SCREEN || activeScreen_ == CAM_SCREEN) {

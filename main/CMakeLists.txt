@@ -39,6 +39,10 @@ idf_component_register(
         "ClockDesign/Bedside/bedside_clock_day_pivot_argb8888.bin"
         "ClockDesign/Locomotive/locomotive_clock_v2_background_i8.bin"
         "home_glass_background_rgb565.bin"
+        "home_clock_hour_argb8888.bin"
+        "home_clock_minute_argb8888.bin"
+        "home_clock_second_argb8888.bin"
+        "home_clock_hub_argb8888.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_1_fallback_i8.bin"
         "WeatherDesign/Artwork/Embedded/weather_background_3_fallback_i8.bin"
 )
