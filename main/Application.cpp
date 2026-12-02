@@ -59,6 +59,12 @@ void Application::run()
         ESP_LOGE(TAG, "Indoor service initialization failed: %s", esp_err_to_name(indoorError));
     }
 
+    const esp_err_t ninaError = ninaWarningService_.initialize(wifiManager_);
+    if (ninaError != ESP_OK) {
+        ESP_LOGE(TAG, "NINA warning service initialization failed: %s",
+                 esp_err_to_name(ninaError));
+    }
+
     ESP_LOGI(TAG, "ESP32Touch firmware started on ESP32-S3.");
     ESP_LOGI(TAG, "Running on FreeRTOS with C++");
 
@@ -102,9 +108,16 @@ void Application::run()
                              : "CONNECTING WIFI";
         }
 
+        const esp_err_t warningSnapshotError =
+            ninaWarningService_.snapshot(ninaWarningText_, sizeof(ninaWarningText_));
+        if (warningSnapshotError != ESP_OK) {
+            ESP_LOGE(TAG, "Could not read NINA warning snapshot: %s",
+                     esp_err_to_name(warningSnapshotError));
+        }
         ESP_ERROR_CHECK(
             screenManager_.updateClock(displayedTime, displayedUtc, statusText,
-                                       weatherService_.snapshot(), indoorService_.snapshot()));
+                                       weatherService_.snapshot(), indoorService_.snapshot(),
+                                       ninaWarningText_));
         const TickType_t now = xTaskGetTickCount();
         if ((now - lastMemoryDiagnostics) >= MEMORY_DIAGNOSTICS_INTERVAL) {
             logMemoryDiagnostics();

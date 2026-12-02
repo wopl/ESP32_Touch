@@ -6,6 +6,8 @@
 
 #include "ScreenManager.hpp"
 
+#include <cstring>
+
 #include "CameraStream.hpp"
 #include "Display.hpp"
 #include "esp_log.h"
@@ -103,6 +105,37 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
         }
     }
 
+    warningBanner_ = lv_obj_create(lv_layer_top());
+    if (warningBanner_ == nullptr) {
+        return ESP_ERR_NO_MEM;
+    }
+    lv_obj_remove_style_all(warningBanner_);
+    lv_obj_set_size(warningBanner_, LV_PCT(100), 34);
+    lv_obj_align(warningBanner_, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_style_bg_color(warningBanner_, lv_color_hex(0xD00000), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(warningBanner_, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(warningBanner_, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(warningBanner_, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(warningBanner_, 0, LV_PART_MAIN);
+    lv_obj_remove_flag(warningBanner_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(warningBanner_, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(warningBanner_, LV_OBJ_FLAG_HIDDEN);
+
+    warningLabel_ = lv_label_create(warningBanner_);
+    if (warningLabel_ == nullptr) {
+        return ESP_ERR_NO_MEM;
+    }
+    lv_obj_set_width(warningLabel_, LV_PCT(100));
+    lv_obj_set_height(warningLabel_, LV_PCT(100));
+    lv_obj_set_style_text_color(warningLabel_, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
+    lv_obj_set_style_text_align(warningLabel_, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
+    lv_obj_set_style_pad_left(warningLabel_, 8, LV_PART_MAIN);
+    lv_obj_set_style_pad_right(warningLabel_, 8, LV_PART_MAIN);
+    lv_label_set_long_mode(warningLabel_, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+    lv_label_set_text(warningLabel_, "");
+    lv_obj_remove_flag(warningLabel_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(warningLabel_, LV_OBJ_FLAG_SCROLLABLE);
+
     display_ = &display;
     camera_ = &camera;
     initialized_ = true;
@@ -111,7 +144,8 @@ esp_err_t ScreenManager::initialize(Display& display, WeatherArtwork& artwork, C
 
 esp_err_t ScreenManager::updateClock(const std::tm* localTime, const std::tm* utcTime,
                                      const char* status,
-                                     const WeatherData& weather, const IndoorData& indoor)
+                                     const WeatherData& weather, const IndoorData& indoor,
+                                     const char* ninaWarningText)
 {
     if (!initialized_ || display_ == nullptr) {
         return ESP_ERR_INVALID_STATE;
@@ -120,6 +154,16 @@ esp_err_t ScreenManager::updateClock(const std::tm* localTime, const std::tm* ut
     Display::LockGuard lock(*display_, 1000);
     if (lock.status() != ESP_OK) {
         return lock.status();
+    }
+
+    const char* warningText = ninaWarningText != nullptr ? ninaWarningText : "";
+    if (std::strcmp(lv_label_get_text(warningLabel_), warningText) != 0) {
+        lv_label_set_text(warningLabel_, warningText);
+        if (warningText[0] == '\0') {
+            lv_obj_add_flag(warningBanner_, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(warningBanner_, LV_OBJ_FLAG_HIDDEN);
+        }
     }
 
     homeScreen_.updateClock(localTime);

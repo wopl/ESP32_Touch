@@ -1,6 +1,7 @@
 # ESP32Touch
 
-ESP32-S3 touch display firmware with weather, clocks, and MOBOTIX camera views.
+ESP32-S3 touch display firmware with weather, clocks, MOBOTIX camera views, and
+a NINA warning ticker.
 
 ## Current progress
 
@@ -9,6 +10,8 @@ ESP32-S3 touch display firmware with weather, clocks, and MOBOTIX camera views.
   and raw RGB565 artwork downloaded from Nextcloud.
 - Clocks: railroad and aviator designs, plus a bedside clock with adjustable
   backlight. Time is synchronized using NTP.
+- NINA: active warnings for Overath, Rösrath, and Lohmar appear in a ticker
+  across all screens.
 - CAM: JPEG snapshot fetching for Q24 and T24, with tap-to-switch.
 - The firmware builds and has been flashed to the device. Both configured
   camera endpoints returned JPEGs in a host-side check; the T24 image and

@@ -29,7 +29,8 @@ class ScreenManager final {
 public:
     esp_err_t initialize(Display& display, WeatherArtwork& artwork, CameraStream& camera);
     esp_err_t updateClock(const std::tm* localTime, const std::tm* utcTime, const char* status,
-                          const WeatherData& weather, const IndoorData& indoor);
+                          const WeatherData& weather, const IndoorData& indoor,
+                          const char* ninaWarningText);
 
 private:
     static void gestureEventHandler(lv_event_t* event);
@@ -60,6 +61,8 @@ private:
         &locomotiveClockV2_, &aviatorClock_, &bedsideClock_
     };
     lv_obj_t* screens_[SCREEN_COUNT] = {};
+    lv_obj_t* warningBanner_ = nullptr;
+    lv_obj_t* warningLabel_ = nullptr;
     Display* display_ = nullptr;
     CameraStream* camera_ = nullptr;
     std::size_t activeScreen_ = HOME_SCREEN;

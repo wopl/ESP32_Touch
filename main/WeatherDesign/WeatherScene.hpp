@@ -28,6 +28,7 @@ enum class WeatherCondition {
 };
 
 WeatherCondition weatherCondition(const WeatherData& weather);
+const char* weatherConditionLabel(WeatherCondition condition);
 bool isDaylight(const std::tm& utc);
 int weatherSceneKey(unsigned design, WeatherCondition condition, bool daylight);
 bool weatherSceneFilename(int scene, char* buffer, std::size_t size);

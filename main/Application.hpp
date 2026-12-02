@@ -8,6 +8,7 @@
 
 #include "Display.hpp"
 #include "CameraStream.hpp"
+#include "NinaWarningService.hpp"
 #include "ScreenManager.hpp"
 #include "TimeService.hpp"
 #include "WifiManager.hpp"
@@ -28,4 +29,6 @@ private:
     WeatherService weatherService_;
     WeatherArtwork weatherArtwork_;
     IndoorService indoorService_;
+    NinaWarningService ninaWarningService_;
+    char ninaWarningText_[NINA_WARNING_TEXT_CAPACITY] = {};
 };

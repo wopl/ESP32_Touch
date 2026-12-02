@@ -4,6 +4,8 @@ idf_component_register(
         "Application.cpp"
         "CameraScreen.cpp"
         "CameraStream.cpp"
+        "NinaWarningData.cpp"
+        "NinaWarningService.cpp"
         "ClockDesign/Aviator/AviatorClockDesign.cpp"
         "ClockDesign/Bedside/BedsideClockDesign.cpp"
         "ClockDesign/Bedside/BedsideBrightnessGesture.cpp"

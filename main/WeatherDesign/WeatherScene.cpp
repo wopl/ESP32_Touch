@@ -55,6 +55,23 @@ WeatherCondition weatherCondition(const WeatherData& weather)
     return WeatherCondition::overcast;
 }
 
+const char* weatherConditionLabel(WeatherCondition condition)
+{
+    switch (condition) {
+    case WeatherCondition::clear: return "Klar";
+    case WeatherCondition::partlyCloudy: return "Wolkig";
+    case WeatherCondition::overcast: return "Bedeckt";
+    case WeatherCondition::fog: return "Nebel";
+    case WeatherCondition::rain: return "Regen";
+    case WeatherCondition::showers: return "Schauer";
+    case WeatherCondition::snow: return "Schnee";
+    case WeatherCondition::thunderstorm: return "Gewitter";
+    case WeatherCondition::hail: return "Hagel";
+    case WeatherCondition::unavailable: return "Keine Daten";
+    }
+    return "Keine Daten";
+}
+
 bool isDaylight(const std::tm& utc)
 {
     const double hour = utc.tm_hour + utc.tm_min / 60.0 + utc.tm_sec / 3600.0;

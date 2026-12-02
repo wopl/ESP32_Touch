@@ -78,6 +78,10 @@ int main()
     assert(weatherCondition(missing) == WeatherCondition::overcast);
     missing.cloudCover.available = false;
     assert(weatherCondition(missing) == WeatherCondition::unavailable);
+    assert(std::strcmp(weatherConditionLabel(WeatherCondition::rain), "Regen") == 0);
+    assert(std::strcmp(weatherConditionLabel(WeatherCondition::snow), "Schnee") == 0);
+    assert(std::strcmp(weatherConditionLabel(WeatherCondition::hail), "Hagel") == 0);
+    assert(std::strcmp(weatherConditionLabel(WeatherCondition::fog), "Nebel") == 0);
 
     char filename[80];
     for (unsigned design = 0; design < 2; ++design) {

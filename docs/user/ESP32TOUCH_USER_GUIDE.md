@@ -65,6 +65,20 @@ the share's `Raw` folder. Files are named
 `weather_background_<design>_<condition>_<day|night>.bin`, except that
 design #1's daytime overcast scene is `weather_background_1_overcast.bin`.
 
+## NINA warnings
+
+Active NINA warnings for Overath, Rösrath, and Lohmar appear as a red,
+white-text ticker at the top of every screen. The ticker repeats while at least
+one matching warning is active. The firmware checks the Rheinisch-Bergischer
+Kreis and Rhein-Sieg-Kreis dashboards once per minute and verifies each
+warning's affected area before showing it. A temporary network error keeps the
+last known warning; successful dashboard updates remove cancelled or no-longer
+active warnings. The ticker does not intercept touch input.
+For the current display test, a clearly marked synthetic severe-weather warning
+appears after 60 seconds of device uptime and clears after 180 seconds. Disable
+`TEST_WARNING_SIMULATION_ENABLED` in `main/NinaWarningService.cpp` before
+production use; this simulated message is not a real NINA alert.
+
 Clock opens the locomotive-inspired railroad clock, with a central dial, brass hands,
 seconds and 24-hour sub-dials, and a date/status plaque. Tap the clock to switch
 between the railroad and aviator designs; the aviator's red hand indicates UTC on
@@ -112,6 +126,8 @@ disables the corresponding room and displays `--`.
 ├── main/
 │   ├── CMakeLists.txt   - Component config
 │   ├── Application.cpp/.hpp - App startup and FreeRTOS loop
+│   ├── NinaWarningData.cpp/.hpp - NINA warning parsing and town filtering
+│   ├── NinaWarningService.cpp/.hpp - Background NINA polling
 │   ├── ClockDesign/     - Shared clock interface and design-specific folders
 │   │   ├── Aviator/     - Aviator clock and artwork
 │   │   ├── Bedside/     - Bedside clock and artwork

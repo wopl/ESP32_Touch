@@ -238,6 +238,7 @@ esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
                        weather.observedAt <= now + 300 && now - weather.observedAt <= MAX_OBSERVATION_AGE;
     WeatherValue temperature = fresh ? weather.temperature : WeatherValue{};
     WeatherValue cloud = fresh ? weather.cloudCover : WeatherValue{};
+    condition_ = fresh ? weatherCondition(weather) : WeatherCondition::unavailable;
     const uint32_t accent = !temperature.available || temperature.value < 13 ? 0x40b8ff
                             : temperature.value <= 24 ? 0x62db90 : 0xffaa56;
     for (lv_obj_t* label : {outdoor_, dew_, humidity_, wind_}) {
@@ -245,9 +246,27 @@ esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
     }
     formatValue(text, sizeof(text), temperature, "°");
     lv_label_set_text(outdoor_, text);
-    const bool precipitation = fresh && weather.precipitation.available &&
-                               weather.precipitation.value > 0;
-    if (precipitation) {
+    const bool precipitationMeasured = fresh && weather.precipitation.available;
+    const bool precipitation = precipitationMeasured && weather.precipitation.value > 0;
+    const bool namedCondition = condition_ == WeatherCondition::fog ||
+                                condition_ == WeatherCondition::rain ||
+                                condition_ == WeatherCondition::showers ||
+                                condition_ == WeatherCondition::snow ||
+                                condition_ == WeatherCondition::thunderstorm ||
+                                condition_ == WeatherCondition::hail;
+    const bool precipitationCondition = condition_ == WeatherCondition::rain ||
+                                        condition_ == WeatherCondition::showers ||
+                                        condition_ == WeatherCondition::snow ||
+                                        condition_ == WeatherCondition::thunderstorm ||
+                                        condition_ == WeatherCondition::hail;
+    if (namedCondition && precipitationCondition && precipitationMeasured) {
+        std::snprintf(text, sizeof(text), "%s 1h: %.1f mm",
+                      weatherConditionLabel(condition_),
+                      static_cast<double>(weather.precipitation.value));
+        lv_label_set_text(conditions_, text);
+    } else if (namedCondition) {
+        lv_label_set_text(conditions_, weatherConditionLabel(condition_));
+    } else if (precipitation) {
         std::snprintf(text, sizeof(text), "1h: %.1f mm",
                       static_cast<double>(weather.precipitation.value));
         lv_label_set_text(conditions_, text);
@@ -255,9 +274,8 @@ esp_err_t WeatherScreen::update(const std::tm* localTime, const char* status,
         std::snprintf(text, sizeof(text), "Wolken %.0f%%", static_cast<double>(cloud.value));
         lv_label_set_text(conditions_, text);
     } else {
-        lv_label_set_text(conditions_, "Keine Daten");
+        lv_label_set_text(conditions_, weatherConditionLabel(condition_));
     }
-    condition_ = fresh ? weatherCondition(weather) : WeatherCondition::unavailable;
     if (fresh) {
         std::tm utc = {};
         if (gmtime_r(&now, &utc) == nullptr) {
